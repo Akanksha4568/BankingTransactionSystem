@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import com.banking.exception.InvalidTransactionException;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -54,7 +55,7 @@ class DepositExecutionServiceTest {
     @Test
     void shouldRecordFailedDepositWithoutChangingBalance() {
 
-        assertThrows(IllegalArgumentException.class, () ->
+        assertThrows(InvalidTransactionException.class, () ->
                 depositExecutionService.executeDeposit(
                         accountId,
                         new BigDecimal("500.00"),

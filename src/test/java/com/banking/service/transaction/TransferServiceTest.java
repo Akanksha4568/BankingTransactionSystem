@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.jdbc.core.JdbcTemplate;
+import com.banking.exception.InsufficientBalanceException;
+import com.banking.exception.DuplicateTransactionException;
 
 import java.math.BigDecimal;
 
@@ -81,7 +83,7 @@ class TransferServiceTest {
                 "T" + System.nanoTime()
         );
 
-        assertThrows(IllegalArgumentException.class, () ->
+        assertThrows(InsufficientBalanceException.class, () ->
                 transferService.transfer(
                         1L,
                         receiverAccountId,
@@ -183,7 +185,7 @@ class TransferServiceTest {
                 1L
         );
 
-        assertThrows(IllegalArgumentException.class, () ->
+        assertThrows(DuplicateTransactionException.class, () ->
                 transferService.transfer(
                         1L,
                         receiverAccountId,

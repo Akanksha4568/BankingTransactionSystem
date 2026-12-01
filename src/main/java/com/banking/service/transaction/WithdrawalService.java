@@ -1,6 +1,7 @@
 
 package com.banking.service.transaction;
 
+import com.banking.exception.DuplicateTransactionException;
 import com.banking.model.Account;
 import com.banking.model.BankTransaction;
 import com.banking.model.TransactionAudit;
@@ -9,6 +10,7 @@ import com.banking.repository.BankTransactionRepository;
 import com.banking.repository.TransactionAuditRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.banking.exception.AccountNotFoundException;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -53,9 +55,7 @@ public class WithdrawalService {
         // Step 3: Lock the account row
         Account account = accountRepository.findByIdForUpdate(accountId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Account does not exist."
-                        )
+                        new AccountNotFoundException("Account does not exist.")
                 );
 
         // Step 4: Validate account status
@@ -75,7 +75,7 @@ public class WithdrawalService {
                             && amount.compareTo(existing.getAmount()) == 0;
 
             if (!sameRequest) {
-                throw new IllegalArgumentException(
+                throw new DuplicateTransactionException(
                         "Idempotency key has already been used for another transaction."
                 );
             }
@@ -117,7 +117,7 @@ public class WithdrawalService {
                             && amount.compareTo(existing.getAmount()) == 0;
 
             if (!sameRequest) {
-                throw new IllegalArgumentException(
+                throw new DuplicateTransactionException(
                         "Idempotency key has already been used for another transaction."
                 );
             }

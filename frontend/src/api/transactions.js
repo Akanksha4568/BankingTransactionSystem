@@ -36,3 +36,11 @@ export async function createAccountRequest(accountType) {
 
   return data;
 }
+
+export async function lookupRecipientByPhone(phone) {
+  const { data } = await api.post('/api/accounts/recipient-lookup', {
+    phone
+  });
+
+  return data;
+}

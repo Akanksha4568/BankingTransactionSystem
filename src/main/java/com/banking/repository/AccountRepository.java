@@ -137,6 +137,19 @@ public class AccountRepository {
         );
     }
 
+    public List<Account> findActiveAccountsByCustomerId(Long customerId) {
+
+        String sql = "SELECT * FROM account " +
+                "WHERE customer_id = ? " +
+                "AND status = 'ACTIVE' " +
+                "ORDER BY account_id";
+
+        return jdbcTemplate.query(
+                sql,
+                accountRowMapper,
+                customerId
+        );
+    }
 
     public List<Account> findAllAccounts() {
 

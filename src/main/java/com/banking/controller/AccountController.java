@@ -5,6 +5,7 @@ import com.banking.model.Account;
 import com.banking.model.AppUser;
 import com.banking.repository.AppUserRepository;
 import com.banking.service.AccountService;
+import com.banking.model.RecipientDetailsResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -64,4 +65,27 @@ public class AccountController {
 
         return accountService.getAccountsByUserId(user.getUserId());
     }
+
+
+    @PostMapping("/recipient-lookup")
+    public RecipientDetailsResponse findRecipient(
+            @RequestBody java.util.Map<String, String> request,
+            Authentication authentication) {
+
+        String phone = request.get("phone");
+
+        String username = authentication.getName();
+
+        AppUser sender = appUserRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "User not found."
+                ));
+
+        return accountService.findRecipientByPhone(
+                phone,
+                sender.getUserId()
+        );
+    }
+
 }

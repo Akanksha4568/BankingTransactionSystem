@@ -949,3 +949,107 @@
     height: 32px;
   }
 }
+
+
+/* Transfer password confirmation popup */
+
+.confirmation-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+.confirmation-modal {
+  width: 100%;
+  max-width: 440px;
+  padding: 30px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  animation: confirmationAppear 0.2s ease-out;
+}
+
+.confirmation-modal h2 {
+  margin: 0 0 12px;
+  color: #172554;
+  font-size: 23px;
+}
+
+.confirmation-modal > p {
+  margin-bottom: 22px;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.confirmation-modal .transaction-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.confirmation-modal input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.confirmation-actions button {
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.confirmation-actions .secondary-button {
+  color: #334155;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+}
+
+.confirmation-actions .secondary-button:hover {
+  background: #e2e8f0;
+}
+
+.confirmation-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@keyframes confirmationAppear {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .confirmation-modal {
+    padding: 22px;
+  }
+
+  .confirmation-actions {
+    flex-direction: column-reverse;
+  }
+
+  .confirmation-actions button {
+    width: 100%;
+  }
+}

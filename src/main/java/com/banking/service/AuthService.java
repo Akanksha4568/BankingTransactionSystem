@@ -141,4 +141,29 @@ public class AuthService {
         );
     }
 
+	public boolean verifyPassword(String username, String password) {
+
+    if (username == null || username.trim().isEmpty()
+            || password == null || password.trim().isEmpty()) {
+        return false;
+    }
+
+    AppUser user = appUserRepository.findByUsername(username.trim())
+            .orElseThrow(() ->
+                    new InvalidCredentialsException(
+                            "Invalid username or password."
+                    )
+            );
+
+    if (!user.isActive()) {
+        throw new InvalidCredentialsException(
+                "Invalid username or password."
+        );
+    }
+
+    return passwordEncoder.matches(
+            password,
+            user.getPasswordHash()
+    );
+}
 }

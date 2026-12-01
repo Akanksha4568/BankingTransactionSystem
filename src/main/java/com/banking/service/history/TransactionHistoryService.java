@@ -4,22 +4,23 @@ package com.banking.service.history;
 import com.banking.model.BankTransaction;
 import com.banking.model.TransactionHistoryPageResponse;
 import com.banking.model.TransactionHistoryResponse;
-import com.banking.repository.BankTransactionRepository;
-import org.springframework.stereotype.Service;
-
 import com.banking.model.Customer;
 import com.banking.model.Account;
+import com.banking.repository.BankTransactionRepository;
 import com.banking.repository.CustomerRepository;
 import com.banking.repository.AccountRepository;
+import com.banking.exception.AccountNotFoundException;
+
+import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
 public class TransactionHistoryService {
 
     private final BankTransactionRepository bankTransactionRepository;
-
     private final CustomerRepository customerRepository;
     private final AccountRepository accountRepository;
 
@@ -45,7 +46,9 @@ public class TransactionHistoryService {
         }
 
         if (page < 0) {
-            throw new IllegalArgumentException("Page number cannot be negative");
+            throw new IllegalArgumentException(
+                    "Page number cannot be negative"
+            );
         }
 
         if (size <= 0 || size > 100) {
@@ -66,7 +69,15 @@ public class TransactionHistoryService {
                 );
 
         return transactions.stream()
-                .map(transaction -> new TransactionHistoryResponse(
+                .map(this::mapTransaction)
+                .collect(Collectors.toList());
+    }
+
+    private TransactionHistoryResponse mapTransaction(
+            BankTransaction transaction) {
+
+        TransactionHistoryResponse response =
+                new TransactionHistoryResponse(
                         transaction.getTransactionId(),
                         transaction.getFromAccountId(),
                         transaction.getToAccountId(),
@@ -75,8 +86,72 @@ public class TransactionHistoryService {
                         transaction.getStatus(),
                         transaction.getDescription(),
                         transaction.getCreatedAt()
-                ))
-                .collect(Collectors.toList());
+                );
+
+        if (transaction.getFromAccountId() != null) {
+
+            Optional<Account> fromAccount =
+                    accountRepository.findById(
+                            transaction.getFromAccountId()
+                    );
+
+            if (fromAccount.isPresent()) {
+
+                Account account = fromAccount.get();
+
+                response.setFromAccountNumber(
+                        maskAccountNumber(account.getAccountNumber())
+                );
+
+                customerRepository.findById(account.getCustomerId())
+                        .ifPresent(customer ->
+                                response.setFromCustomerName(
+                                        customer.getFullName()
+                                )
+                        );
+            }
+        }
+
+        if (transaction.getToAccountId() != null) {
+
+            Optional<Account> toAccount =
+                    accountRepository.findById(
+                            transaction.getToAccountId()
+                    );
+
+            if (toAccount.isPresent()) {
+
+                Account account = toAccount.get();
+
+                response.setToAccountNumber(
+                        maskAccountNumber(account.getAccountNumber())
+                );
+
+                customerRepository.findById(account.getCustomerId())
+                        .ifPresent(customer ->
+                                response.setToCustomerName(
+                                        customer.getFullName()
+                                )
+                        );
+            }
+        }
+
+        return response;
+    }
+
+    private String maskAccountNumber(String accountNumber) {
+
+        if (accountNumber == null || accountNumber.trim().isEmpty()) {
+            return "—";
+        }
+
+        if (accountNumber.length() <= 4) {
+            return accountNumber;
+        }
+
+        return "****" + accountNumber.substring(
+                accountNumber.length() - 4
+        );
     }
 
     public int getTotalTransactions(
@@ -121,7 +196,9 @@ public class TransactionHistoryService {
         );
     }
 
-    public void validateAccountOwnership(Long userId, Long accountId) {
+    public void validateAccountOwnership(
+            Long userId,
+            Long accountId) {
 
         if (userId == null || userId <= 0) {
             throw new IllegalArgumentException("Invalid user ID");
@@ -134,7 +211,7 @@ public class TransactionHistoryService {
 
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Account not found")
+                        new AccountNotFoundException("Account not found")
                 );
 
         boolean belongsToCustomer = accountRepository.belongsToCustomer(

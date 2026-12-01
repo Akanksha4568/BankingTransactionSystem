@@ -12,6 +12,7 @@ import com.banking.repository.TransactionAuditRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import com.banking.exception.DuplicateTransactionException;
 
 @Service
 public class TransactionFailureService {
@@ -69,7 +70,7 @@ public class TransactionFailureService {
                             .compareTo(existing.getAmount()) == 0;
 
             if (!sameRequest) {
-                throw new IllegalArgumentException(
+                throw new DuplicateTransactionException(
                         "Idempotency key has already been used for another transaction."
                 );
             }

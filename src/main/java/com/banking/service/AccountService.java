@@ -3,12 +3,15 @@ package com.banking.service;
 
 import com.banking.model.Account;
 import com.banking.model.Customer;
+import com.banking.model.RecipientAccountOption;
+import com.banking.model.RecipientDetailsResponse;
 import com.banking.repository.AccountRepository;
 import com.banking.repository.CustomerRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.math.BigDecimal;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -78,6 +81,68 @@ public class AccountService {
         // Save account in database
         return accountRepository.save(account);
     }
+
+
+
+    public RecipientDetailsResponse findRecipientByPhone(
+            String phone,
+            Long senderUserId) {
+
+        if (phone == null || phone.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Recipient phone number is required."
+            );
+        }
+
+        Customer recipient = customerRepository.findByPhone(phone.trim())
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "No customer found with this phone number."
+                        )
+                );
+
+        if (recipient.getUserId().equals(senderUserId)) {
+            throw new IllegalArgumentException(
+                    "You cannot transfer money to your own account."
+            );
+        }
+
+        List<Account> recipientAccounts =
+                accountRepository.findActiveAccountsByCustomerId(
+                        recipient.getCustomerId()
+                );
+
+        if (recipientAccounts.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Recipient does not have any active bank accounts."
+            );
+        }
+
+        List<RecipientAccountOption> accountOptions =
+                recipientAccounts.stream()
+                        .map(account -> {
+                            String accountNumber = account.getAccountNumber();
+
+                            String maskedNumber = "****" +
+                                    accountNumber.substring(
+                                            Math.max(0, accountNumber.length() - 4)
+                                    );
+
+                            return new RecipientAccountOption(
+                                    account.getAccountId(),
+                                    account.getAccountType(),
+                                    maskedNumber
+                            );
+                        })
+                        .collect(Collectors.toList());
+
+        return new RecipientDetailsResponse(
+                recipient.getFullName(),
+                accountOptions
+        );
+    }
+
+
 
     public List<Account> getAllAccounts() {
         return accountRepository.findAllAccounts();

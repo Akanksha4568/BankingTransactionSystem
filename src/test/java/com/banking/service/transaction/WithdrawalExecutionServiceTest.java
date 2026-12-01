@@ -13,6 +13,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import com.banking.exception.InvalidTransactionException;
 
 @SpringBootTest
 class WithdrawalExecutionServiceTest {
@@ -54,7 +55,7 @@ class WithdrawalExecutionServiceTest {
     @Test
     void shouldRecordFailedWithdrawalWithoutChangingBalance() {
 
-        assertThrows(IllegalArgumentException.class, () ->
+        assertThrows(InvalidTransactionException.class, () ->
                 withdrawalExecutionService.executeWithdrawal(
                         accountId,
                         new BigDecimal("500.00"),

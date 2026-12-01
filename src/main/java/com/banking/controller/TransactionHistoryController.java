@@ -21,6 +21,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import com.banking.service.transaction.WithdrawalExecutionService;
 import com.banking.service.transaction.TransferExecutionService;
 
+import com.banking.service.AuthService;
+import com.banking.repository.AppUserRepository;
+import com.banking.model.AppUser;
+import com.banking.exception.InvalidCredentialsException;
+import org.springframework.security.core.Authentication;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
 @RestController
 @RequestMapping("/api/transactions")
 public class TransactionHistoryController {
@@ -29,33 +37,42 @@ public class TransactionHistoryController {
     private final DepositExecutionService depositExecutionService;
     private final WithdrawalExecutionService withdrawalExecutionService;
     private final TransferExecutionService transferExecutionService;
+private final AuthService authService;
+private final AppUserRepository appUserRepository;
 
     public TransactionHistoryController(
             TransactionHistoryService transactionHistoryService,
             DepositExecutionService depositExecutionService,
             WithdrawalExecutionService withdrawalExecutionService,
-            TransferExecutionService transferExecutionService) {
+            TransferExecutionService transferExecutionService,
+AuthService authService,
+AppUserRepository appUserRepository) {
 
         this.transactionHistoryService = transactionHistoryService;
         this.depositExecutionService = depositExecutionService;
         this.withdrawalExecutionService = withdrawalExecutionService;
         this.transferExecutionService = transferExecutionService;
+this.authService = authService;
+this.appUserRepository = appUserRepository;
     }
 
     @GetMapping("/history")
     public TransactionHistoryPageResponse getTransactionHistory(
 
-            @RequestParam Long userId,
             @RequestParam Long accountId,
 
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
 
             @RequestParam(required = false) String transactionType,
-            @RequestParam(required = false) String status) {
+            @RequestParam(required = false) String status,
+
+            Authentication authentication) {
+
+        Long authenticatedUserId = getAuthenticatedUserId(authentication);
 
         transactionHistoryService.validateAccountOwnership(
-                userId,
+                authenticatedUserId,
                 accountId
         );
 
@@ -70,24 +87,24 @@ public class TransactionHistoryController {
 
     @PostMapping("/deposit")
     public TransactionHistoryResponse deposit(
-            @RequestBody DepositRequest request) {
+            @RequestBody DepositRequest request,
+            Authentication authentication) {
 
-        // Validate account ownership
+        Long authenticatedUserId = getAuthenticatedUserId(authentication);
+
         transactionHistoryService.validateAccountOwnership(
-                request.getUserId(),
+                authenticatedUserId,
                 request.getAccountId()
         );
 
-        // Execute deposit
         BankTransaction transaction =
                 depositExecutionService.executeDeposit(
                         request.getAccountId(),
                         request.getAmount(),
                         request.getIdempotencyKey(),
-                        request.getUserId()
+                        authenticatedUserId
                 );
 
-        // Return a safe response without exposing the idempotency key
         return new TransactionHistoryResponse(
                 transaction.getTransactionId(),
                 transaction.getFromAccountId(),
@@ -102,24 +119,24 @@ public class TransactionHistoryController {
 
     @PostMapping("/withdraw")
     public TransactionHistoryResponse withdraw(
-            @RequestBody WithdrawalRequest request) {
+            @RequestBody WithdrawalRequest request,
+            Authentication authentication) {
 
-        // Validate account ownership
+        Long authenticatedUserId = getAuthenticatedUserId(authentication);
+
         transactionHistoryService.validateAccountOwnership(
-                request.getUserId(),
+                authenticatedUserId,
                 request.getAccountId()
         );
 
-        // Execute withdrawal
         BankTransaction transaction =
                 withdrawalExecutionService.executeWithdrawal(
                         request.getAccountId(),
                         request.getAmount(),
                         request.getIdempotencyKey(),
-                        request.getUserId()
+                        authenticatedUserId
                 );
 
-        // Return a safe response
         return new TransactionHistoryResponse(
                 transaction.getTransactionId(),
                 transaction.getFromAccountId(),
@@ -134,10 +151,24 @@ public class TransactionHistoryController {
 
     @PostMapping("/transfer")
     public TransactionHistoryResponse transfer(
-            @RequestBody TransferRequest request) {
+            @RequestBody TransferRequest request,
+            Authentication authentication) {
+
+        Long authenticatedUserId = getAuthenticatedUserId(authentication);
+
+        boolean passwordValid = authService.verifyPassword(
+                authentication.getName(),
+                request.getConfirmationPassword()
+        );
+
+        if (!passwordValid) {
+            throw new InvalidCredentialsException(
+                    "Incorrect password. Transfer cancelled."
+            );
+        }
 
         transactionHistoryService.validateAccountOwnership(
-                request.getUserId(),
+                authenticatedUserId,
                 request.getFromAccountId()
         );
 
@@ -147,7 +178,7 @@ public class TransactionHistoryController {
                         request.getToAccountId(),
                         request.getAmount(),
                         request.getIdempotencyKey(),
-                        request.getUserId()
+                        authenticatedUserId
                 );
 
         return new TransactionHistoryResponse(
@@ -160,6 +191,25 @@ public class TransactionHistoryController {
                 transaction.getDescription(),
                 transaction.getCreatedAt()
         );
+    }
+    private Long getAuthenticatedUserId(Authentication authentication) {
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Authentication is required."
+            );
+        }
+
+        String username = authentication.getName();
+
+        AppUser user = appUserRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Authenticated user not found."
+                ));
+
+        return user.getUserId();
     }
 
 }

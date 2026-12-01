@@ -1,3 +1,4 @@
+
 package com.banking.model;
 
 import java.math.BigDecimal;
@@ -8,6 +9,12 @@ public class TransactionHistoryResponse {
     private Long transactionId;
     private Long fromAccountId;
     private Long toAccountId;
+
+    private String fromAccountNumber;
+    private String fromCustomerName;
+    private String toAccountNumber;
+    private String toCustomerName;
+
     private String transactionType;
     private BigDecimal amount;
     private String status;
@@ -37,8 +44,6 @@ public class TransactionHistoryResponse {
         this.createdAt = createdAt;
     }
 
-    // Getters and setters
-
     public Long getTransactionId() {
         return transactionId;
     }
@@ -61,6 +66,38 @@ public class TransactionHistoryResponse {
 
     public void setToAccountId(Long toAccountId) {
         this.toAccountId = toAccountId;
+    }
+
+    public String getFromAccountNumber() {
+        return fromAccountNumber;
+    }
+
+    public void setFromAccountNumber(String fromAccountNumber) {
+        this.fromAccountNumber = fromAccountNumber;
+    }
+
+    public String getFromCustomerName() {
+        return fromCustomerName;
+    }
+
+    public void setFromCustomerName(String fromCustomerName) {
+        this.fromCustomerName = fromCustomerName;
+    }
+
+    public String getToAccountNumber() {
+        return toAccountNumber;
+    }
+
+    public void setToAccountNumber(String toAccountNumber) {
+        this.toAccountNumber = toAccountNumber;
+    }
+
+    public String getToCustomerName() {
+        return toCustomerName;
+    }
+
+    public void setToCustomerName(String toCustomerName) {
+        this.toCustomerName = toCustomerName;
     }
 
     public String getTransactionType() {

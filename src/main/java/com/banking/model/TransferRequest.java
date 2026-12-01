@@ -1,3 +1,4 @@
+
 package com.banking.model;
 
 import java.math.BigDecimal;
@@ -9,6 +10,7 @@ public class TransferRequest {
     private Long toAccountId;
     private BigDecimal amount;
     private String idempotencyKey;
+    private String confirmationPassword;
 
     public Long getUserId() {
         return userId;
@@ -48,5 +50,13 @@ public class TransferRequest {
 
     public void setIdempotencyKey(String idempotencyKey) {
         this.idempotencyKey = idempotencyKey;
+    }
+
+    public String getConfirmationPassword() {
+        return confirmationPassword;
+    }
+
+    public void setConfirmationPassword(String confirmationPassword) {
+        this.confirmationPassword = confirmationPassword;
     }
 }

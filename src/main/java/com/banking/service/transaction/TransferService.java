@@ -8,6 +8,8 @@ import com.banking.repository.BankTransactionRepository;
 import com.banking.repository.TransactionAuditRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.banking.exception.DuplicateTransactionException;
+import com.banking.exception.AccountNotFoundException;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -69,7 +71,7 @@ public class TransferService {
                             && amount.compareTo(existing.getAmount()) == 0;
 
             if (!sameRequest) {
-                throw new IllegalArgumentException(
+                throw new DuplicateTransactionException(
                         "Idempotency key has already been used for another transaction.");
             }
 
@@ -83,19 +85,19 @@ public class TransferService {
         if (fromAccountId.compareTo(toAccountId) < 0) {
             firstLocked = accountRepository.findByIdForUpdate(fromAccountId)
                     .orElseThrow(() ->
-                            new IllegalArgumentException("Sender account does not exist."));
+                            new AccountNotFoundException("Sender account does not exist."));
 
             secondLocked = accountRepository.findByIdForUpdate(toAccountId)
                     .orElseThrow(() ->
-                            new IllegalArgumentException("Receiver account does not exist."));
+                            new AccountNotFoundException("Receiver account does not exist."));
         } else {
             firstLocked = accountRepository.findByIdForUpdate(toAccountId)
                     .orElseThrow(() ->
-                            new IllegalArgumentException("Receiver account does not exist."));
+                            new AccountNotFoundException("Receiver account does not exist."));
 
             secondLocked = accountRepository.findByIdForUpdate(fromAccountId)
                     .orElseThrow(() ->
-                            new IllegalArgumentException("Sender account does not exist."));
+                            new AccountNotFoundException("Sender account does not exist."));
         }
 
         // Step 7: Identify sender and receiver
@@ -143,7 +145,7 @@ public class TransferService {
                             && amount.compareTo(existing.getAmount()) == 0;
 
             if (!sameRequest) {
-                throw new IllegalArgumentException(
+                throw new DuplicateTransactionException(
                         "Idempotency key has already been used for another transaction."
                 );
             }

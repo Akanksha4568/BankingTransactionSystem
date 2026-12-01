@@ -60,6 +60,19 @@ public class CustomerRepository {
         return customers.stream().findFirst();
     }
 
+    public Optional<Customer> findByPhone(String phone) {
+
+        String sql = "SELECT * FROM customer WHERE phone = ?";
+
+        List<Customer> customers = jdbcTemplate.query(
+                sql,
+                customerRowMapper,
+                phone
+        );
+
+        return customers.stream().findFirst();
+    }
+
     public Customer save(Customer customer) {
 
         String sql = "INSERT INTO customer (user_id, full_name, phone, address) VALUES (?, ?, ?, ?) RETURNING customer_id";

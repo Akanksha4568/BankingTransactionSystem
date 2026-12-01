@@ -1,6 +1,9 @@
 
 import React, { useEffect, useState } from 'react';
-import { historyRequest } from '../api/transactions';
+import {
+  historyRequest,
+  getMyAccounts,
+} from '../api/transactions';
 import { getErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
@@ -10,57 +13,132 @@ const money = (value) =>
     currency: 'INR',
   }).format(Number(value || 0));
 
+const maskAccountNumber = (accountNumber) => {
+  if (!accountNumber) return '—';
+
+  const number = String(accountNumber);
+
+  return number.length <= 4 ? number : `****${number.slice(-4)}`;
+};
+
+const formatDate = (value) => {
+  if (!value) return '—';
+  return new Date(value).toLocaleString('en-IN');
+};
+
+const getDateGroup = (value) => {
+  if (!value) return 'Date unavailable';
+
+  return new Date(value).toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+};
+
 export default function TransactionHistory() {
   const { user } = useAuth();
-
   const storageKey = `banking_account_id_${user?.userId}`;
 
-  const [accountId, setAccountId] = useState(
-    sessionStorage.getItem(storageKey) || ''
-  );
-
-  const [activeAccountId, setActiveAccountId] = useState(
-    sessionStorage.getItem(storageKey) || ''
-  );
-
+  const [accounts, setAccounts] = useState([]);
+  const [accountId, setAccountId] = useState('');
   const [page, setPage] = useState(0);
   const [data, setData] = useState(null);
+  const [transactionType, setTransactionType] = useState('');
+  const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [accountsBusy, setAccountsBusy] = useState(true);
   const [reload, setReload] = useState(0);
 
+  // Load the logged-in user's accounts.
   useEffect(() => {
-    if (!activeAccountId || !user?.userId) {
-      setData(null);
-      return;
-    }
+    let cancelled = false;
 
+    const loadAccounts = async () => {
+      if (!user?.userId) {
+        setAccountsBusy(false);
+        return;
+      }
+
+      setAccountsBusy(true);
+
+      try {
+        const result = await getMyAccounts();
+
+        if (cancelled) return;
+
+        const accountList = Array.isArray(result) ? result : [];
+        setAccounts(accountList);
+
+        const savedId = sessionStorage.getItem(storageKey);
+        const savedAccount = accountList.find(
+          (account) => String(account.accountId) === String(savedId)
+        );
+
+        const selectedId = savedAccount
+          ? String(savedAccount.accountId)
+          : accountList.length > 0
+            ? String(accountList[0].accountId)
+            : '';
+
+        setAccountId(selectedId);
+
+        if (selectedId) {
+          sessionStorage.setItem(storageKey, selectedId);
+        } else {
+          setData(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setAccounts([]);
+          setError(getErrorMessage(err));
+        }
+      } finally {
+        if (!cancelled) setAccountsBusy(false);
+      }
+    };
+
+    loadAccounts();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.userId, storageKey]);
+
+  // Load transaction history and apply filters.
+  useEffect(() => {
     let cancelled = false;
 
     const loadHistory = async () => {
+      if (!accountId || !user?.userId) {
+        setData(null);
+        setBusy(false);
+        return;
+      }
+
       setBusy(true);
       setError('');
 
       try {
         const result = await historyRequest({
           userId: user.userId,
-          accountId: activeAccountId,
+          accountId: Number(accountId),
           page,
           size: 10,
+          transactionType,
+          status,
         });
 
-        if (!cancelled) {
-          setData(result);
-        }
+        if (!cancelled) setData(result);
       } catch (err) {
         if (!cancelled) {
           setData(null);
           setError(getErrorMessage(err));
         }
       } finally {
-        if (!cancelled) {
-          setBusy(false);
-        }
+        if (!cancelled) setBusy(false);
       }
     };
 
@@ -69,26 +147,34 @@ export default function TransactionHistory() {
     return () => {
       cancelled = true;
     };
-  }, [activeAccountId, page, reload, user?.userId]);
+  }, [
+    accountId,
+    page,
+    transactionType,
+    status,
+    reload,
+    user?.userId,
+  ]);
 
-  const handleSearch = (e) => {
-    e.preventDefault();
-
-    if (!accountId || Number(accountId) <= 0) {
-      setError('Please enter a valid account ID.');
-      return;
-    }
-
-    sessionStorage.setItem(storageKey, accountId);
-
+  const handleAccountChange = (value) => {
+    setAccountId(value);
     setPage(0);
-    setActiveAccountId(accountId);
-    setReload((previous) => previous + 1);
+
+    if (value) sessionStorage.setItem(storageKey, value);
   };
 
   const rows = data?.transactions || [];
   const pages = data?.totalPages ?? 0;
   const totalTransactions = data?.totalTransactions ?? 0;
+
+  const groupedTransactions = rows.reduce((groups, transaction) => {
+    const date = getDateGroup(transaction.createdAt);
+
+    if (!groups[date]) groups[date] = [];
+    groups[date].push(transaction);
+
+    return groups;
+  }, {});
 
   return (
     <>
@@ -100,110 +186,156 @@ export default function TransactionHistory() {
         </div>
       </div>
 
-      <form
-        className="account-lookup panel"
-        onSubmit={handleSearch}
-      >
+      <div className="panel account-lookup">
         <div>
-          <strong>Account Filter</strong>
-          <small>Enter the account ID you want to review.</small>
+          <strong>Select Bank Account</strong>
+          <small>Choose the account whose transactions you want to review.</small>
         </div>
 
-        <input
-          type="number"
-          min="1"
+        <select
           value={accountId}
-          onChange={(e) => setAccountId(e.target.value)}
-          placeholder="Account ID"
-          required
-        />
+          onChange={(e) => handleAccountChange(e.target.value)}
+          disabled={accountsBusy || accounts.length === 0}
+        >
+          <option value="">
+            {accountsBusy ? 'Loading accounts...' : 'Select account'}
+          </option>
+
+          {accounts.map((account) => (
+            <option key={account.accountId} value={account.accountId}>
+              {maskAccountNumber(account.accountNumber)} - {account.accountType}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="panel account-lookup">
+        <div>
+          <strong>Filter Transactions</strong>
+          <small>Filter by transaction type and status.</small>
+        </div>
+
+        <select
+          value={transactionType}
+          onChange={(e) => {
+            setTransactionType(e.target.value);
+            setPage(0);
+          }}
+        >
+          <option value="">All transaction types</option>
+          <option value="DEPOSIT">Deposit</option>
+          <option value="WITHDRAWAL">Withdrawal</option>
+          <option value="TRANSFER">Transfer</option>
+        </select>
+
+        <select
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setPage(0);
+          }}
+        >
+          <option value="">All statuses</option>
+          <option value="SUCCESS">Success</option>
+          <option value="FAILED">Failed</option>
+          <option value="REJECTED">Rejected</option>
+        </select>
 
         <button
-          type="submit"
+          type="button"
           className="primary-button"
-          disabled={busy}
+          disabled={busy || !accountId}
+          onClick={() => setReload((previous) => previous + 1)}
         >
-          Search
+          Refresh
         </button>
-      </form>
+      </div>
 
-      {error && (
-        <div className="notice error">
-          {error}
-        </div>
-      )}
+      {error && <div className="notice error">{error}</div>}
 
       <div className="panel table-panel">
-        {busy ? (
+        {accountsBusy ? (
+          <div className="empty-state">Loading your accounts...</div>
+        ) : busy ? (
+          <div className="empty-state">Loading transactions...</div>
+        ) : accounts.length === 0 ? (
           <div className="empty-state">
-            Loading transactions...
+            No bank accounts found. Create an account first.
           </div>
         ) : rows.length === 0 ? (
           <div className="empty-state">
-            {activeAccountId
-              ? 'No transactions found for this account.'
-              : 'Select an account ID to view your transactions.'}
+            No transactions found for the selected filters.
           </div>
         ) : (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>TYPE</th>
-                  <th>FROM</th>
-                  <th>TO</th>
-                  <th>AMOUNT</th>
-                  <th>DATE</th>
-                  <th>STATUS</th>
-                </tr>
-              </thead>
+          <div className="transaction-groups">
+            {Object.entries(groupedTransactions).map(([date, transactions]) => (
+              <section key={date} className="transaction-date-group">
+                <h3>{date}</h3>
 
-              <tbody>
-                {rows.map((transaction) => (
-                  <tr key={transaction.transactionId}>
-                    <td>#{transaction.transactionId}</td>
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>TYPE</th>
+                        <th>FROM</th>
+                        <th>TO / RECIPIENT</th>
+                        <th>AMOUNT</th>
+                        <th>DATE</th>
+                        <th>STATUS</th>
+                      </tr>
+                    </thead>
 
-                    <td>
-                      <strong>{transaction.transactionType}</strong>
-                      {transaction.description && (
-                        <small className="cell-sub">
-                          {transaction.description}
-                        </small>
-                      )}
-                    </td>
+                    <tbody>
+                      {transactions.map((transaction) => (
+                        <tr key={transaction.transactionId}>
+                          <td>#{transaction.transactionId}</td>
 
-                    <td>
-                      {transaction.fromAccountId ?? '—'}
-                    </td>
+                          <td>
+                            <strong>{transaction.transactionType}</strong>
+                            {transaction.description && (
+                              <small className="cell-sub">
+                                {transaction.description}
+                              </small>
+                            )}
+                          </td>
 
-                    <td>
-                      {transaction.toAccountId ?? '—'}
-                    </td>
+                          <td>
+                            <strong>{transaction.fromCustomerName || '—'}</strong>
+                            <small className="cell-sub">
+                              {transaction.fromAccountNumber || '—'}
+                            </small>
+                          </td>
 
-                    <td className="amount-cell">
-                      {money(transaction.amount)}
-                    </td>
+                          <td>
+                            <strong>{transaction.toCustomerName || '—'}</strong>
+                            <small className="cell-sub">
+                              {transaction.toAccountNumber || '—'}
+                            </small>
+                          </td>
 
-                    <td>
-                      {transaction.createdAt
-                        ? new Date(transaction.createdAt).toLocaleString('en-IN')
-                        : '—'}
-                    </td>
+                          <td className="amount-cell">
+                            {money(transaction.amount)}
+                          </td>
 
-                    <td>
-                      <span
-                        className={`status ${String(
-                          transaction.status || ''
-                        ).toLowerCase()}`}
-                      >
-                        {transaction.status || '—'}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                          <td>{formatDate(transaction.createdAt)}</td>
+
+                          <td>
+                            <span
+                              className={`status ${String(
+                                transaction.status || ''
+                              ).toLowerCase()}`}
+                            >
+                              {transaction.status || '—'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            ))}
           </div>
         )}
       </div>

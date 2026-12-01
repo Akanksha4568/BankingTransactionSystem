@@ -7,6 +7,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
+import com.banking.exception.InvalidTransactionException;
+import com.banking.exception.DuplicateTransactionException;
+import com.banking.exception.InsufficientBalanceException;
 
 import java.math.BigDecimal;
 
@@ -106,7 +109,7 @@ class WithdrawalServiceTest {
         );
 
         assertThrows(
-                IllegalArgumentException.class,
+                DuplicateTransactionException.class,
                 () -> withdrawalService.withdraw(
                         1L,
                         new BigDecimal("1000.00"),
@@ -121,7 +124,7 @@ class WithdrawalServiceTest {
     void shouldRejectWithdrawalWhenBalanceIsInsufficient() {
 
         assertThrows(
-                IllegalArgumentException.class,
+                InsufficientBalanceException.class,
                 () -> withdrawalService.withdraw(
                         1L,
                         new BigDecimal("15000.00"),
@@ -152,7 +155,7 @@ class WithdrawalServiceTest {
         );
 
         assertThrows(
-                IllegalArgumentException.class,
+                InvalidTransactionException.class,
                 () -> withdrawalService.withdraw(
                         1L,
                         new BigDecimal("500.00"),
