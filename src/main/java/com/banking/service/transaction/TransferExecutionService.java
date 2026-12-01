@@ -7,12 +7,15 @@ import com.banking.repository.AccountRepository;
 import com.banking.repository.BankTransactionRepository;
 import com.banking.service.failure.TransactionFailureProcessor;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
 
 @Service
 public class TransferExecutionService {
-
+    private static final Logger logger =
+            LoggerFactory.getLogger(TransferExecutionService.class);
     private final TransferService transferService;
     private final TransactionFailureProcessor failureProcessor;
     private final AccountRepository accountRepository;
@@ -37,8 +40,16 @@ public class TransferExecutionService {
             String idempotencyKey,
             Long actorUserId) {
 
+        long startTime = System.nanoTime();
+
+        logger.info(
+                "event=transaction_started operation=TRANSFER fromAccountId={} toAccountId={} thread={}",
+                fromAccountId,
+                toAccountId,
+                Thread.currentThread().getName()
+        );
         try {
-            return transferService.transfer(
+            BankTransaction transaction = transferService.transfer(
                     fromAccountId,
                     toAccountId,
                     amount,
@@ -46,8 +57,33 @@ public class TransferExecutionService {
                     actorUserId
             );
 
+            long durationMs =
+                    (System.nanoTime() - startTime) / 1_000_000;
+
+            logger.info(
+                    "event=transaction_completed transactionId={} fromAccountId={} toAccountId={} operation=TRANSFER result=SUCCESS thread={} durationMs={}",
+                    transaction.getTransactionId(),
+                    fromAccountId,
+                    toAccountId,
+                    Thread.currentThread().getName(),
+                    durationMs
+            );
+
+            return transaction;
+
         } catch (RuntimeException exception) {
 
+            long durationMs =
+                    (System.nanoTime() - startTime) / 1_000_000;
+
+            logger.error(
+                    "event=transaction_failed operation=TRANSFER fromAccountId={} toAccountId={} result=FAILED thread={} durationMs={} errorCategory={}",
+                    fromAccountId,
+                    toAccountId,
+                    Thread.currentThread().getName(),
+                    durationMs,
+                    exception.getClass().getSimpleName()
+            );
             boolean validRequest =
                     fromAccountId != null
                             && toAccountId != null

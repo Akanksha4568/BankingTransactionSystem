@@ -41,3 +41,7 @@ application-local.properties
 # Node.js dependencies and build output
 node_modules/
 dist/
+
+# Application logs
+logs/
+*.log

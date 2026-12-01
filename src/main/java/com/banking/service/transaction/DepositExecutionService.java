@@ -8,11 +8,16 @@ import com.banking.repository.BankTransactionRepository;
 import com.banking.service.failure.TransactionFailureProcessor;
 import org.springframework.stereotype.Service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.math.BigDecimal;
 
 @Service
 public class DepositExecutionService {
 
+    private static final Logger logger =
+            LoggerFactory.getLogger(DepositExecutionService.class);
     private final DepositService depositService;
     private final TransactionFailureProcessor failureProcessor;
     private final AccountRepository accountRepository;
@@ -36,12 +41,43 @@ public class DepositExecutionService {
             String idempotencyKey,
             Long actorUserId) {
 
+        long startTime = System.nanoTime();
+
+        logger.info(
+                "event=transaction_started operation=DEPOSIT accountId={} thread={}",
+                accountId,
+                Thread.currentThread().getName()
+        );
+
         try {
-            return depositService.deposit(
+            BankTransaction transaction = depositService.deposit(
                     accountId, amount, idempotencyKey, actorUserId
             );
 
+            long durationMs =
+                    (System.nanoTime() - startTime) / 1_000_000;
+
+            logger.info(
+                    "event=transaction_completed transactionId={} accountId={} operation=DEPOSIT result=SUCCESS thread={} durationMs={}",
+                    transaction.getTransactionId(),
+                    accountId,
+                    Thread.currentThread().getName(),
+                    durationMs
+            );
+
+            return transaction;
+
         } catch (RuntimeException exception) {
+            long durationMs =
+                    (System.nanoTime() - startTime) / 1_000_000;
+
+            logger.error(
+                    "event=transaction_failed operation=DEPOSIT accountId={} result=FAILED thread={} durationMs={} errorCategory={}",
+                    accountId,
+                    Thread.currentThread().getName(),
+                    durationMs,
+                    exception.getClass().getSimpleName()
+            );
 
             boolean validRequest =
                     accountId != null
