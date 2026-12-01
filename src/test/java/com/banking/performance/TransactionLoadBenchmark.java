@@ -118,6 +118,9 @@ class TransactionLoadBenchmark {
     @Test
     void shouldProcess50000RealDatabaseTransactions() {
 
+        System.out.println(
+                "Configured worker threads: " + processor.getPoolSize()
+        );
         long startTime = System.nanoTime();
 
         int successfulTransactions = 0;

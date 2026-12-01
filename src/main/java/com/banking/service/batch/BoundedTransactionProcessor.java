@@ -132,7 +132,7 @@ public class BoundedTransactionProcessor {
     }
 
     public int getPoolSize() {
-        return executor.getPoolSize();
+        return executor.getMaximumPoolSize();
     }
 
     @PreDestroy
