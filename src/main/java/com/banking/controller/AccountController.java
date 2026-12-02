@@ -3,61 +3,69 @@ package com.banking.controller;
 
 import com.banking.model.Account;
 import com.banking.model.AppUser;
+import com.banking.dto.response.RecipientDetailsResponse;
 import com.banking.repository.AppUserRepository;
+import com.banking.service.AccountApplicationService;
 import com.banking.service.AccountService;
-import com.banking.model.RecipientDetailsResponse;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
-import com.banking.model.CreateAccountRequest;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/accounts")
 public class AccountController {
 
     private final AccountService accountService;
+    private final AccountApplicationService applicationService;
     private final AppUserRepository appUserRepository;
 
     public AccountController(
             AccountService accountService,
+            AccountApplicationService applicationService,
             AppUserRepository appUserRepository) {
 
         this.accountService = accountService;
+        this.applicationService = applicationService;
         this.appUserRepository = appUserRepository;
     }
 
-    @PostMapping("/create")
-    public Account createAccount(
-            @RequestBody CreateAccountRequest request,
+    // Submit an account application instead of creating an account directly
+    @PostMapping("/apply")
+    public Map<String, Object> submitApplication(
+            @RequestBody Map<String, String> request,
             Authentication authentication) {
 
-        // Get currently logged-in user's username
-        String username = authentication.getName();
-
-        // Find the user in database
-        AppUser user = appUserRepository.findByUsername(username)
+        AppUser user = appUserRepository.findByUsername(authentication.getName())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "User not found."
                 ));
 
-        // Create account for authenticated user
-        return accountService.createAccountForUser(
+        Long applicationId = applicationService.submitApplication(
                 user.getUserId(),
-                request.getAccountType()
+                request.get("accountType")
         );
+
+        Map<String, Object> response = new HashMap<>();
+
+        response.put("message", "Account application submitted successfully.");
+        response.put("applicationId", applicationId);
+        response.put("status", "PENDING");
+
+        return response;
     }
 
     // Get accounts of the currently logged-in user
     @GetMapping("/my-accounts")
     public List<Account> getMyAccounts(Authentication authentication) {
 
-        String username = authentication.getName();
-
-        AppUser user = appUserRepository.findByUsername(username)
+        AppUser user = appUserRepository.findByUsername(authentication.getName())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "User not found."
@@ -66,17 +74,15 @@ public class AccountController {
         return accountService.getAccountsByUserId(user.getUserId());
     }
 
-
+    // Find a recipient using their phone number
     @PostMapping("/recipient-lookup")
     public RecipientDetailsResponse findRecipient(
-            @RequestBody java.util.Map<String, String> request,
+            @RequestBody Map<String, String> request,
             Authentication authentication) {
 
         String phone = request.get("phone");
 
-        String username = authentication.getName();
-
-        AppUser sender = appUserRepository.findByUsername(username)
+        AppUser sender = appUserRepository.findByUsername(authentication.getName())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "User not found."
@@ -87,5 +93,4 @@ public class AccountController {
                 sender.getUserId()
         );
     }
-
 }

@@ -1,5 +1,5 @@
 
-package com.banking.model;
+package com.banking.dto.request;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -20,10 +20,6 @@ public class RegistrationRequest {
     @Email(message = "Please enter a valid email address.")
     private String email;
 
-    @NotBlank(message = "Password is required.")
-    @Size(min = 8, message = "Password must contain at least 8 characters.")
-    private String password;
-
     @NotBlank(message = "Full name is required.")
     @Size(max = 100, message = "Full name cannot exceed 100 characters.")
     private String fullName;
@@ -37,6 +33,14 @@ public class RegistrationRequest {
 
     @NotBlank(message = "Address is required.")
     private String address;
+
+    @NotBlank(message = "Account type is required.")
+    @Pattern(
+            regexp = "^(SAVINGS|CURRENT)$",
+            flags = Pattern.Flag.CASE_INSENSITIVE,
+            message = "Account type must be SAVINGS or CURRENT."
+    )
+    private String accountType;
 
     public RegistrationRequest() {
     }
@@ -55,14 +59,6 @@ public class RegistrationRequest {
 
     public void setEmail(String email) {
         this.email = email;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
     }
 
     public String getFullName() {
@@ -87,5 +83,13 @@ public class RegistrationRequest {
 
     public void setAddress(String address) {
         this.address = address;
+    }
+
+    public String getAccountType() {
+        return accountType;
+    }
+
+    public void setAccountType(String accountType) {
+        this.accountType = accountType;
     }
 }

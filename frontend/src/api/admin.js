@@ -29,3 +29,59 @@ export async function getAllFailedTransactions() {
   const { data } = await api.get("/api/admin/failed-transactions");
   return data;
 }
+// Fetch applications waiting for admin review.
+export async function getPendingApplications() {
+  const { data } = await api.get("/api/admin/applications/pending");
+  return data;
+}
+
+// Approve an account application.
+export async function approveApplication(applicationId) {
+  const { data } = await api.post(
+    `/api/admin/applications/${applicationId}/approve`
+  );
+  return data;
+}
+
+// Reject an account application.
+export async function rejectApplication(applicationId, reason) {
+  const { data } = await api.post(
+    `/api/admin/applications/${applicationId}/reject`,
+    { reason }
+  );
+  return data;
+}
+
+
+// Fetch KYC records waiting for admin review.
+export async function getPendingKyc() {
+  const { data } = await api.get("/api/admin/kyc/pending");
+  return data;
+}
+
+// Verify a customer's KYC.
+export async function verifyKyc(kycId, remarks) {
+  const { data } = await api.post(
+    `/api/admin/kyc/${kycId}/verify`,
+    { remarks }
+  );
+  return data;
+}
+
+// Reject a customer's KYC.
+export async function rejectKyc(kycId, remarks) {
+  const { data } = await api.post(
+    `/api/admin/kyc/${kycId}/reject`,
+    { remarks }
+  );
+  return data;
+}
+
+// View an uploaded KYC document.
+export async function getKycDocument(kycId, documentType) {
+  const response = await api.get(
+    `/api/admin/kyc/${kycId}/documents/${documentType}`,
+    { responseType: "blob" }
+  );
+  return response.data;
+}

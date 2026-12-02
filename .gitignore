@@ -45,3 +45,6 @@ dist/
 # Application logs
 logs/
 *.log
+
+# Uploaded KYC documents
+/uploads/

@@ -1,4 +1,7 @@
-﻿# Multi-Threaded Banking Transaction Processing System
+﻿# gmail app password
+# ipby bpvp itnw fomk
+
+# Multi-Threaded Banking Transaction Processing System
 
 A full-stack banking transaction processing application built with Java, Spring Boot, PostgreSQL, and React. It demonstrates secure account management, concurrent transaction processing, transaction consistency, idempotency, audit logging, and performance benchmarking.
 

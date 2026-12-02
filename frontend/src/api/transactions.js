@@ -22,15 +22,32 @@ export async function transferRequest(payload) {
   return data;
 }
 
-export async function historyRequest({ userId, accountId, page = 0, size = 10 }) {
+
+export async function historyRequest({
+  userId,
+  accountId,
+  page = 0,
+  size = 10,
+  transactionType,
+  status,
+}) {
   const { data } = await api.get('/api/transactions/history', {
-    params: { userId, accountId, page, size },
+    params: {
+      userId,
+      accountId,
+      page,
+      size,
+      ...(transactionType ? { transactionType } : {}),
+      ...(status ? { status } : {}),
+    },
   });
+
   return data;
 }
 
+
 export async function createAccountRequest(accountType) {
-  const { data } = await api.post('/api/accounts/create', {
+  const { data } = await api.post('/api/accounts/apply', {
     accountType
   });
 
@@ -44,3 +61,4 @@ export async function lookupRecipientByPhone(phone) {
 
   return data;
 }
+

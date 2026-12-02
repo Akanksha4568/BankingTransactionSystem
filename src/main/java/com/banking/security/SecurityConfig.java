@@ -70,7 +70,8 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(
                 Arrays.asList(
                         "http://localhost:5173",
-                        "http://localhost:5174"
+                        "http://localhost:5174",
+                        "http://localhost:5175"
                 )
         );
 
@@ -119,7 +120,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/auth/register",
-                                "/api/auth/login"
+                                "/api/auth/verify-otp",
+                                "/api/auth/login",
+                                "/api/auth/setup-password",
+                                "/api/kyc/submit"
                         ).permitAll()
 
                         // Only ADMIN can access admin APIs

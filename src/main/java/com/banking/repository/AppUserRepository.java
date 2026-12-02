@@ -92,4 +92,23 @@ public class AppUserRepository {
                 user.isActive()
         );
     }
+
+    public void updatePasswordAndActivate(Long userId, String passwordHash) {
+        String sql = "UPDATE app_user SET password_hash = ?, is_active = TRUE WHERE user_id = ? ";
+
+        jdbcTemplate.update(sql, passwordHash, userId);
+    }
+
+    public Optional<AppUser> findById(Long userId) {
+
+        String sql = "SELECT * FROM app_user WHERE user_id = ?";
+
+        List<AppUser> users = jdbcTemplate.query(
+                sql,
+                appUserRowMapper,
+                userId
+        );
+
+        return users.stream().findFirst();
+    }
 }

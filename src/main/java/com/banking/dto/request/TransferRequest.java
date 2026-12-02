@@ -1,5 +1,5 @@
 
-package com.banking.model;
+package com.banking.dto.request;
 
 import java.math.BigDecimal;
 

@@ -1053,3 +1053,44 @@
     width: 100%;
   }
 }
+
+/* Registration form dropdown */
+.register-card select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #e1e6ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #25334e;
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.register-card select:focus {
+  border-color: #6484d5;
+  box-shadow: 0 0 0 3px #3159bb12;
+}
+
+/* Back to registration button */
+.register-card .secondary-button {
+  width: 100%;
+  padding: 12px 17px;
+  border: 1px solid #3159bb;
+  border-radius: 8px;
+  background: #fff;
+  color: #3159bb;
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.register-card .secondary-button:hover:not(:disabled) {
+  background: #eef3ff;
+}
+
+.register-card .secondary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

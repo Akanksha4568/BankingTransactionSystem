@@ -5,7 +5,7 @@ import com.banking.repository.AppUserRepository;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.banking.model.AppUser;
-import com.banking.model.LoginResponse;
+import com.banking.dto.response.LoginResponse;
 import java.util.Optional;
 import com.banking.model.Customer;
 import com.banking.repository.CustomerRepository;

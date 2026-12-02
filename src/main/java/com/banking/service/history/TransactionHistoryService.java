@@ -2,8 +2,8 @@
 package com.banking.service.history;
 
 import com.banking.model.BankTransaction;
-import com.banking.model.TransactionHistoryPageResponse;
-import com.banking.model.TransactionHistoryResponse;
+import com.banking.dto.response.TransactionHistoryPageResponse;
+import com.banking.dto.response.TransactionHistoryResponse;
 import com.banking.model.Customer;
 import com.banking.model.Account;
 import com.banking.repository.BankTransactionRepository;

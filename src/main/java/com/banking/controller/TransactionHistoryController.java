@@ -4,17 +4,17 @@ import com.banking.service.history.TransactionHistoryService;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.banking.model.TransactionHistoryPageResponse;
+import com.banking.dto.response.TransactionHistoryPageResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.banking.service.transaction.DepositExecutionService;
 
-import com.banking.model.DepositRequest;
+import com.banking.dto.request.DepositRequest;
 import com.banking.model.BankTransaction;
-import com.banking.model.TransactionHistoryResponse;
-import com.banking.model.WithdrawalRequest;
-import com.banking.model.TransferRequest;
+import com.banking.dto.response.TransactionHistoryResponse;
+import com.banking.dto.request.WithdrawalRequest;
+import com.banking.dto.request.TransferRequest;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 

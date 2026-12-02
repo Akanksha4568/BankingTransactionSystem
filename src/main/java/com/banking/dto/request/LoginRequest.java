@@ -1,5 +1,5 @@
 
-package com.banking.model;
+package com.banking.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 

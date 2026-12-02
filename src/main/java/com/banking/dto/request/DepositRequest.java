@@ -1,8 +1,8 @@
-package com.banking.model;
+package com.banking.dto.request;
 
 import java.math.BigDecimal;
 
-public class WithdrawalRequest {
+public class DepositRequest {
 
     private Long userId;
     private Long accountId;

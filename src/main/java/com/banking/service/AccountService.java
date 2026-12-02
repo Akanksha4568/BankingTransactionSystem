@@ -3,8 +3,8 @@ package com.banking.service;
 
 import com.banking.model.Account;
 import com.banking.model.Customer;
-import com.banking.model.RecipientAccountOption;
-import com.banking.model.RecipientDetailsResponse;
+import com.banking.dto.response.RecipientAccountOption;
+import com.banking.dto.response.RecipientDetailsResponse;
 import com.banking.repository.AccountRepository;
 import com.banking.repository.CustomerRepository;
 import org.springframework.stereotype.Service;
@@ -81,8 +81,6 @@ public class AccountService {
         // Save account in database
         return accountRepository.save(account);
     }
-
-
 
     public RecipientDetailsResponse findRecipientByPhone(
             String phone,

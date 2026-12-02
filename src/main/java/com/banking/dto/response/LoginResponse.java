@@ -1,5 +1,5 @@
 
-package com.banking.model;
+package com.banking.dto.response;
 
 public class LoginResponse {
 

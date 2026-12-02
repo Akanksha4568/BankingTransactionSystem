@@ -10,6 +10,19 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.banking.model.AccountApplication;
+import com.banking.model.AppUser;
+import com.banking.repository.AccountApplicationRepository;
+import com.banking.repository.AppUserRepository;
+import com.banking.service.AccountApplicationService;
+import org.springframework.security.core.Authentication;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.HashMap;
+
 import java.util.List;
 import com.banking.model.BankTransaction;
 import com.banking.repository.BankTransactionRepository;
@@ -17,6 +30,15 @@ import com.banking.model.TransactionAudit;
 import com.banking.repository.TransactionAuditRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import java.util.Map;
+
+import com.banking.service.KycDocumentStorageService;
+import org.springframework.core.io.Resource;
+import org.springframework.http.MediaType;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
+
+import com.banking.model.CustomerKyc;
+import com.banking.repository.CustomerKycRepository;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -27,19 +49,34 @@ public class AdminController {
     private final BankTransactionRepository bankTransactionRepository;
     private final TransactionAuditRepository transactionAuditRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final AccountApplicationRepository accountApplicationRepository;
+    private final AccountApplicationService accountApplicationService;
+    private final AppUserRepository appUserRepository;
+    private final CustomerKycRepository customerKycRepository;
+    private final KycDocumentStorageService kycDocumentStorageService;
 
     public AdminController(
             AccountService accountService,
             FailedTransactionRepository failedTransactionRepository,
             BankTransactionRepository bankTransactionRepository,
             TransactionAuditRepository transactionAuditRepository,
-            JdbcTemplate jdbcTemplate) {
+            JdbcTemplate jdbcTemplate,
+            AccountApplicationRepository accountApplicationRepository,
+            AccountApplicationService accountApplicationService,
+            AppUserRepository appUserRepository,
+            CustomerKycRepository customerKycRepository,
+            KycDocumentStorageService kycDocumentStorageService) {
 
         this.accountService = accountService;
         this.failedTransactionRepository = failedTransactionRepository;
         this.bankTransactionRepository = bankTransactionRepository;
         this.transactionAuditRepository = transactionAuditRepository;
         this.jdbcTemplate = jdbcTemplate;
+        this.accountApplicationRepository = accountApplicationRepository;
+        this.accountApplicationService = accountApplicationService;
+        this.appUserRepository = appUserRepository;
+        this.customerKycRepository = customerKycRepository;
+        this.kycDocumentStorageService = kycDocumentStorageService;
     }
 
     @GetMapping("/accounts")
@@ -123,5 +160,178 @@ public class AdminController {
         );
 
         return statistics;
+    }
+
+
+    @GetMapping("/applications/pending")
+    public List<AccountApplication> getPendingApplications() {
+        return accountApplicationRepository.findPendingApplications();
+    }
+
+    @PostMapping("/applications/{applicationId}/approve")
+    public Account approveApplication(
+            @PathVariable Long applicationId,
+            Authentication authentication) {
+
+        AppUser admin = appUserRepository.findByUsername(
+                authentication.getName()
+        ).orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Admin user not found."
+        ));
+
+        return accountApplicationService.approveApplication(
+                applicationId,
+                admin.getUserId()
+        );
+    }
+
+    @PostMapping("/applications/{applicationId}/reject")
+    public Map<String, String> rejectApplication(
+            @PathVariable Long applicationId,
+            @RequestBody Map<String, String> request,
+            Authentication authentication) {
+
+        AppUser admin = appUserRepository.findByUsername(
+                authentication.getName()
+        ).orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Admin user not found."
+        ));
+
+        accountApplicationService.rejectApplication(
+                applicationId,
+                admin.getUserId(),
+                request.get("rejectionReason")
+        );
+
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Application rejected successfully.");
+        response.put("status", "REJECTED");
+
+        return response;
+    }
+    @GetMapping("/kyc/pending")
+    public List<CustomerKyc> getPendingKyc() {
+        return customerKycRepository.findPendingKyc();
+    }
+    @PostMapping("/kyc/{kycId}/verify")
+    public Map<String, String> verifyKyc(
+            @PathVariable Long kycId,
+            @RequestBody Map<String, String> request,
+            Authentication authentication) {
+
+        AppUser admin = appUserRepository.findByUsername(
+                authentication.getName()
+        ).orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Admin user not found."
+        ));
+
+        int updated = customerKycRepository.updateKycStatus(
+                kycId,
+                "VERIFIED",
+                admin.getUserId(),
+                request.get("remarks")
+        );
+
+        if (updated == 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Pending KYC application not found."
+            );
+        }
+
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "KYC verified successfully.");
+        response.put("status", "VERIFIED");
+
+        return response;
+    }
+    @PostMapping("/kyc/{kycId}/reject")
+    public Map<String, String> rejectKyc(
+            @PathVariable Long kycId,
+            @RequestBody Map<String, String> request,
+            Authentication authentication) {
+
+        String remarks = request.get("remarks");
+
+        if (remarks == null || remarks.trim().isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Rejection remarks are required."
+            );
+        }
+
+        AppUser admin = appUserRepository.findByUsername(
+                authentication.getName()
+        ).orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Admin user not found."
+        ));
+
+        int updated = customerKycRepository.updateKycStatus(
+                kycId,
+                "REJECTED",
+                admin.getUserId(),
+                remarks
+        );
+
+        if (updated == 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Pending KYC application not found."
+            );
+        }
+
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "KYC rejected successfully.");
+        response.put("status", "REJECTED");
+
+        return response;
+    }
+    @GetMapping("/kyc/{kycId}/documents/{documentType}")
+    public ResponseEntity<Resource> viewKycDocument(
+            @PathVariable Long kycId,
+            @PathVariable String documentType) {
+
+        CustomerKyc kyc = customerKycRepository.findById(kycId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "KYC application not found."
+                ));
+
+        String fileName;
+
+        if ("identity".equalsIgnoreCase(documentType)) {
+            fileName = kyc.getIdentityDocumentPath();
+        } else if ("address".equalsIgnoreCase(documentType)) {
+            fileName = kyc.getAddressDocumentPath();
+        } else {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid document type."
+            );
+        }
+
+        Resource resource = kycDocumentStorageService.loadDocument(fileName);
+
+        MediaType mediaType = MediaType.APPLICATION_OCTET_STREAM;
+
+        if (fileName.toLowerCase().endsWith(".pdf")) {
+            mediaType = MediaType.APPLICATION_PDF;
+        } else if (fileName.toLowerCase().endsWith(".png")) {
+            mediaType = MediaType.IMAGE_PNG;
+        } else if (fileName.toLowerCase().endsWith(".jpg")) {
+            mediaType = MediaType.IMAGE_JPEG;
+        }
+
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=\"" + fileName + "\""
+                )
+                .body(resource);
     }
 }

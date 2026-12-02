@@ -11,8 +11,11 @@ import Dashboard from "./pages/Dashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import TransactionHistory from "./pages/TransactionHistory";
 import AddAccount from "./pages/AddAccount";
+import SetupPassword from "./pages/SetupPassword";
 
 import TransactionForm from "./components/TransactionForm";
+
+import SubmitKyc from "./pages/SubmitKyc";
 
 import {
   depositRequest,
@@ -25,6 +28,8 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/setup-password" element={<SetupPassword />} />
+      <Route path="/submit-kyc" element={<SubmitKyc />} />
 
       {/* Admin Dashboard */}
       <Route
