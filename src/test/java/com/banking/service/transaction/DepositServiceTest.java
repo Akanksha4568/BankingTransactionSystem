@@ -3,7 +3,9 @@ package com.banking.service.transaction;
 
 import com.banking.model.BankTransaction;
 import com.banking.repository.AccountRepository;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -11,9 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import org.junit.jupiter.api.BeforeEach;
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @Transactional
@@ -28,38 +28,54 @@ class DepositServiceTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    private Long testCustomerId;
+    private Long testAccountId;
+
     @BeforeEach
     void setUp() {
-        jdbcTemplate.update(
-                "UPDATE account SET balance = ?, status = 'ACTIVE' WHERE account_id = ?",
-                new BigDecimal("10000.00"),
-                1L
+
+        testCustomerId = jdbcTemplate.queryForObject(
+                "INSERT INTO customer (full_name, phone, address) " +
+                        "VALUES (?, ?, ?) RETURNING customer_id",
+                Long.class,
+                "Deposit Test Customer",
+                "D" + System.currentTimeMillis(),
+                "Test Address"
+        );
+
+        testAccountId = jdbcTemplate.queryForObject(
+                "INSERT INTO account " +
+                        "(customer_id, account_number, account_type, balance, currency, status) " +
+                        "VALUES (?, ?, 'SAVINGS', 10000.00, 'INR', 'ACTIVE') " +
+                        "RETURNING account_id",
+                Long.class,
+                testCustomerId,
+                "D" + System.nanoTime()
         );
     }
 
     @Test
     void shouldDepositAmountSuccessfully() {
 
-        // Deposit Rs. 500 into account ID 1.
         BankTransaction transaction = depositService.deposit(
-                1L,
+                testAccountId,
                 new BigDecimal("500.00"),
                 "TEST-DEP-001",
-                1L
+                3L
         );
 
-        // Check transaction status.
         assertNotNull(transaction);
         assertEquals("SUCCESS", transaction.getStatus());
 
-        // Check updated account balance.
         BigDecimal updatedBalance = jdbcTemplate.queryForObject(
                 "SELECT balance FROM account WHERE account_id = ?",
                 BigDecimal.class,
-                1L
+                testAccountId
         );
 
-        assertEquals(0, new BigDecimal("10500.00").compareTo(updatedBalance));
+        assertEquals(
+                0,
+                new BigDecimal("10500.00").compareTo(updatedBalance)
+        );
     }
 }
-

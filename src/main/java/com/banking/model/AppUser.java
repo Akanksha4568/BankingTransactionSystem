@@ -1,3 +1,4 @@
+
 package com.banking.model;
 
 import java.time.LocalDateTime;
@@ -7,9 +8,13 @@ public class AppUser {
     private Long userId;
     private String username;
     private String email;
-    private String passwordHash; //stores hashed password
-    private String role;  //admin or user
+    private String passwordHash;
+    private String transactionPinHash;
+    private String role;
     private boolean active;
+    private boolean mustChangePassword;
+    private LocalDateTime temporaryPasswordExpiresAt;
+    private boolean temporaryPasswordUsed;
     private LocalDateTime createdAt;
 
     public AppUser() {
@@ -47,6 +52,14 @@ public class AppUser {
         this.passwordHash = passwordHash;
     }
 
+    public String getTransactionPinHash() {
+        return transactionPinHash;
+    }
+
+    public void setTransactionPinHash(String transactionPinHash) {
+        this.transactionPinHash = transactionPinHash;
+    }
+
     public String getRole() {
         return role;
     }
@@ -61,6 +74,31 @@ public class AppUser {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public void setMustChangePassword(boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
+    }
+
+    public LocalDateTime getTemporaryPasswordExpiresAt() {
+        return temporaryPasswordExpiresAt;
+    }
+
+    public void setTemporaryPasswordExpiresAt(
+            LocalDateTime temporaryPasswordExpiresAt) {
+        this.temporaryPasswordExpiresAt = temporaryPasswordExpiresAt;
+    }
+
+    public boolean isTemporaryPasswordUsed() {
+        return temporaryPasswordUsed;
+    }
+
+    public void setTemporaryPasswordUsed(boolean temporaryPasswordUsed) {
+        this.temporaryPasswordUsed = temporaryPasswordUsed;
     }
 
     public LocalDateTime getCreatedAt() {

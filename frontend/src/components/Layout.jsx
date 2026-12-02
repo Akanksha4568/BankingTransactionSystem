@@ -30,12 +30,16 @@ export default function Layout() {
   const navigate = useNavigate();
 
   const [open, setOpen] = useState(false);
+
   const [darkMode, setDarkMode] = useState(
-    () => localStorage.getItem("user-theme") === "dark"
+    () => localStorage.getItem("northstar-theme") === "dark"
   );
 
   useEffect(() => {
-    localStorage.setItem("user-theme", darkMode ? "dark" : "light");
+    localStorage.setItem(
+      "northstar-theme",
+      darkMode ? "dark" : "light"
+    );
   }, [darkMode]);
 
   const toggleTheme = () => {
@@ -48,7 +52,11 @@ export default function Layout() {
   };
 
   return (
-    <div className={`app-shell ${darkMode ? "user-theme-dark" : "user-theme-light"}`}>
+    <div
+      className={`app-shell ${
+        darkMode ? "user-theme-dark" : "user-theme-light"
+      }`}
+    >
       <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>
         <div className="brand">
           <span className="brand-mark">

@@ -1310,3 +1310,298 @@
   background: #6366f1;
   color: #ffffff;
 }
+
+
+/* Assessment Report Navigation */
+
+.report-navigation-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.report-navigation-card {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 14px;
+  background: var(--card-background, #ffffff);
+  color: var(--text-color, #1f2937);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  transition: border-color 0.2s ease, transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.report-navigation-card:hover {
+  transform: translateY(-3px);
+  border-color: #6479dc;
+  box-shadow: 0 8px 22px rgba(40, 60, 120, 0.09);
+}
+
+.report-navigation-card-active {
+  border: 2px solid #6479dc;
+  background: rgba(100, 121, 220, 0.07);
+}
+
+.report-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #6479dc;
+}
+
+.report-card-number {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.report-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.report-card-content strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.report-card-content span {
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.report-card-action {
+  font-size: 12px;
+  font-weight: 700;
+  color: #6479dc;
+}
+
+.selected-report-container {
+  margin-top: 24px;
+}
+
+.selected-report-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.report-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 8px;
+  background: var(--card-background, #ffffff);
+  color: var(--text-color, #374151);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.report-back-button:hover {
+  border-color: #6479dc;
+  color: #6479dc;
+}
+
+.report-selection-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 22px;
+  padding: 28px;
+  border: 1px dashed var(--border-color, #d1d5db);
+  border-radius: 12px;
+  color: var(--text-color, #64748b);
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .report-navigation-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .report-navigation-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .report-navigation-card {
+    padding: 18px;
+  }
+}
+
+
+/* Assessment Reports - Horizontal Navigation */
+
+.report-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 24px 0;
+  padding: 6px;
+  background: var(--card-background, #ffffff);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 10px;
+  overflow-x: auto;
+}
+
+.report-tab {
+  flex: 1 0 auto;
+  padding: 13px 18px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-color, #64748b);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.report-tab:hover {
+  background: rgba(59, 130, 246, 0.08);
+  color: #2563eb;
+}
+
+.report-tab.active {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.selected-report-container {
+  width: 100%;
+  margin-top: 20px;
+}
+
+.selected-report-heading {
+  margin-bottom: 14px;
+}
+
+.report-panel {
+  margin-top: 0;
+}
+
+@media (max-width: 768px) {
+  .report-tabs {
+    justify-content: flex-start;
+  }
+
+  .report-tab {
+    flex: 0 0 auto;
+    padding: 11px 14px;
+  }
+}
+
+
+/* Bank Accounts - Search and Filters */
+
+.account-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 22px 0 12px;
+}
+
+.account-search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 280px;
+  min-width: 220px;
+  padding: 0 13px;
+  min-height: 44px;
+  border: 1px solid var(--border-color, #dce2ea);
+  border-radius: 8px;
+  background: var(--card-background, #ffffff);
+  color: var(--text-color, #64748b);
+}
+
+.account-search-box input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-color, #1e293b);
+  font-size: 13px;
+}
+
+.account-search-box input::placeholder {
+  color: #94a3b8;
+}
+
+.account-filter-bar select {
+  min-height: 44px;
+  min-width: 155px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color, #dce2ea);
+  border-radius: 8px;
+  background: var(--card-background, #ffffff);
+  color: var(--text-color, #334155);
+  font-size: 13px;
+  cursor: pointer;
+  outline: none;
+}
+
+.account-reset-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1px solid var(--border-color, #dce2ea);
+  border-radius: 8px;
+  background: var(--card-background, #ffffff);
+  color: var(--text-color, #475569);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-reset-button:hover:not(:disabled) {
+  border-color: #2563eb;
+  color: #2563eb;
+}
+
+.account-reset-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.account-filter-summary {
+  margin-bottom: 14px;
+  color: var(--text-muted, #64748b);
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .account-filter-bar {
+    align-items: stretch;
+  }
+
+  .account-search-box {
+    flex-basis: 100%;
+  }
+
+  .account-filter-bar select {
+    flex: 1;
+    min-width: 0;
+  }
+}

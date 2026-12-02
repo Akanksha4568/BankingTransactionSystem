@@ -1,6 +1,7 @@
 
 package com.banking.service;
 
+import com.banking.dto.request.AccountApplicationRequest;
 import com.banking.model.Account;
 import com.banking.model.AccountApplication;
 import com.banking.model.AppUser;
@@ -9,10 +10,12 @@ import com.banking.repository.AccountApplicationRepository;
 import com.banking.repository.AppUserRepository;
 import com.banking.repository.CustomerRepository;
 import com.banking.repository.CustomerKycRepository;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class AccountApplicationService {
@@ -21,49 +24,150 @@ public class AccountApplicationService {
     private final CustomerRepository customerRepository;
     private final AccountService accountService;
     private final AppUserRepository appUserRepository;
-    private final PasswordSetupService passwordSetupService;
+    private final TemporaryPasswordService temporaryPasswordService;
     private final EmailService emailService;
     private final CustomerKycRepository customerKycRepository;
+    private final TransactionPinService transactionPinService;
 
     public AccountApplicationService(
             AccountApplicationRepository applicationRepository,
             CustomerRepository customerRepository,
             AccountService accountService,
             AppUserRepository appUserRepository,
-            PasswordSetupService passwordSetupService,
+            TemporaryPasswordService temporaryPasswordService,
             EmailService emailService,
-            CustomerKycRepository customerKycRepository) {
+            CustomerKycRepository customerKycRepository,
+            TransactionPinService transactionPinService) {
 
         this.applicationRepository = applicationRepository;
         this.customerRepository = customerRepository;
         this.accountService = accountService;
         this.appUserRepository = appUserRepository;
-        this.passwordSetupService = passwordSetupService;
+        this.temporaryPasswordService = temporaryPasswordService;
         this.emailService = emailService;
         this.customerKycRepository = customerKycRepository;
+        this.transactionPinService = transactionPinService;
     }
 
+    // Submit an application only after PIN and customer-detail verification.
     @Transactional
-    public Long submitApplication(Long userId, String accountType) {
+    public Long submitApplication(
+            Long userId,
+            AccountApplicationRequest request) {
+
+        if (request == null) {
+            throw new IllegalArgumentException(
+                    "Application details are required.");
+        }
+
+        String accountType = request.getAccountType();
 
         if (accountType == null ||
                 (!accountType.equalsIgnoreCase("SAVINGS")
                         && !accountType.equalsIgnoreCase("CURRENT"))) {
 
             throw new IllegalArgumentException(
-                    "Account type must be SAVINGS or CURRENT");
+                    "Account type must be SAVINGS or CURRENT.");
         }
 
         Customer customer = customerRepository.findByUserId(userId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Customer profile not found"));
+                        "Customer profile not found."));
 
+        // Verify the existing transaction PIN.
+        transactionPinService.verifyTransactionPin(
+                userId,
+                request.getPin()
+        );
+
+        // Verify the submitted details against the saved customer profile.
+        verifyCustomerDetails(customer, request);
+
+        String normalizedAccountType =
+                accountType.trim().toUpperCase(Locale.ROOT);
+
+        if (applicationRepository.existsPendingApplication(
+                customer.getCustomerId(),
+                normalizedAccountType)) {
+
+            throw new IllegalStateException(
+                    "You already have a pending "
+                            + normalizedAccountType
+                            + " account application."
+            );
+        }
+
+        // Create the application only after all validations pass.
         AccountApplication application = new AccountApplication();
 
         application.setCustomerId(customer.getCustomerId());
-        application.setAccountType(accountType.toUpperCase());
+        application.setAccountType(normalizedAccountType);
 
-        return applicationRepository.save(application);
+        Long applicationId = applicationRepository.save(application);
+
+// Send confirmation after successful application submission.
+        AppUser user = appUserRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Applicant user not found."
+                ));
+
+        emailService.sendApplicationSubmittedEmail(
+                user.getEmail(),
+                user.getUsername()
+        );
+
+        return applicationId;
+    }
+
+    private void verifyCustomerDetails(
+            Customer customer,
+            AccountApplicationRequest request) {
+
+        if (isBlank(request.getFullName())
+                || isBlank(request.getPhone())
+                || isBlank(request.getAddress())) {
+
+            throw new IllegalArgumentException(
+                    "Full name, phone number and address are required.");
+        }
+
+        boolean nameMatches = normalizeText(customer.getFullName())
+                .equals(normalizeText(request.getFullName()));
+
+        boolean phoneMatches = normalizePhone(customer.getPhone())
+                .equals(normalizePhone(request.getPhone()));
+
+        boolean addressMatches = normalizeText(customer.getAddress())
+                .equals(normalizeText(request.getAddress()));
+
+        if (!nameMatches || !phoneMatches || !addressMatches) {
+            throw new IllegalArgumentException(
+                    "Customer details do not match our records. "
+                            + "Please check your registered details."
+            );
+        }
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
+    }
+
+    private String normalizeText(String value) {
+        if (value == null) {
+            return "";
+        }
+
+        return value.trim()
+                .replaceAll("\\s+", " ")
+                .toLowerCase(Locale.ROOT);
+    }
+
+    private String normalizePhone(String phone) {
+        if (phone == null) {
+            return "";
+        }
+
+        return phone.trim().replaceAll("[\\s()-]", "");
     }
 
     public List<AccountApplication> getMyApplications(Long userId) {
@@ -116,27 +220,38 @@ public class AccountApplicationService {
             );
         }
 
-        // Create the actual bank account only after approval.
+        // Check whether this customer already has any bank account.
+        boolean isFirstAccount = accountService
+                .getAccountsByUserId(customer.getUserId())
+                .isEmpty();
+
+// Create the newly approved bank account.
         Account account = accountService.createAccountForUser(
                 customer.getUserId(),
                 application.getAccountType()
         );
 
-        int updated = applicationRepository.approve(
-                applicationId,
-                adminUserId
-        );
+        int updated = applicationRepository.approve(applicationId, adminUserId);
 
         if (updated != 1) {
-            throw new IllegalStateException(
-                    "Could not approve account application");
+            throw new IllegalStateException("Could not approve account application");
         }
 
-        // Generate and email the password setup OTP.
-        passwordSetupService.generatePasswordSetupOtp(
-                user.getUserId(),
-                user.getEmail()
-        );
+// Send login credentials only when the customer receives their first account.
+        if (isFirstAccount) {
+
+            temporaryPasswordService.generateAndSendTemporaryPassword(user);
+
+        } else {
+
+            // Additional accounts use the customer's existing login credentials.
+            emailService.sendAdditionalAccountApprovedEmail(
+                    user.getEmail(),
+                    user.getUsername(),
+                    account.getAccountType(),
+                    account.getAccountNumber()
+            );
+        }
 
         return account;
     }
@@ -176,6 +291,7 @@ public class AccountApplicationService {
             throw new IllegalStateException(
                     "Could not reject account application");
         }
+
         Customer customer = customerRepository.findById(
                 application.getCustomerId()
         ).orElseThrow(() -> new IllegalArgumentException(
@@ -187,6 +303,7 @@ public class AccountApplicationService {
 
         emailService.sendApplicationRejectedEmail(
                 user.getEmail(),
+                user.getUsername(),
                 rejectionReason.trim()
         );
     }

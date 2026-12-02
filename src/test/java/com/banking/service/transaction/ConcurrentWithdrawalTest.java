@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -25,17 +26,32 @@ class ConcurrentWithdrawalTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    private Long customerId;
     private Long testAccountId;
 
     @BeforeEach
     void createTestAccount() {
+
+        customerId = jdbcTemplate.queryForObject(
+                "INSERT INTO customer (full_name, phone, address) " +
+                        "VALUES (?, ?, ?) RETURNING customer_id",
+                Long.class,
+                "Concurrent Withdrawal Test",
+                "C" + System.currentTimeMillis(),
+                "Test Address"
+        );
+
+        String accountNumber =
+                "C" + UUID.randomUUID().toString()
+                        .replace("-", "").substring(0, 15);
+
         testAccountId = jdbcTemplate.queryForObject(
                 "INSERT INTO account " +
                         "(customer_id, account_number, account_type, balance, currency, status) " +
                         "VALUES (?, ?, ?, ?, ?, ?) RETURNING account_id",
                 Long.class,
-                1L,
-                "C" + System.nanoTime(),
+                customerId,
+                accountNumber,
                 "SAVINGS",
                 new BigDecimal("10000.00"),
                 "INR",
@@ -45,9 +61,19 @@ class ConcurrentWithdrawalTest {
 
     @AfterEach
     void cleanUp() {
+
         if (testAccountId != null) {
+
             jdbcTemplate.update(
                     "DELETE FROM transaction_audit " +
+                            "WHERE transaction_id IN " +
+                            "(SELECT transaction_id FROM bank_transaction " +
+                            "WHERE from_account_id = ? OR to_account_id = ?)",
+                    testAccountId, testAccountId
+            );
+
+            jdbcTemplate.update(
+                    "DELETE FROM failed_transaction " +
                             "WHERE transaction_id IN " +
                             "(SELECT transaction_id FROM bank_transaction " +
                             "WHERE from_account_id = ? OR to_account_id = ?)",
@@ -63,6 +89,13 @@ class ConcurrentWithdrawalTest {
             jdbcTemplate.update(
                     "DELETE FROM account WHERE account_id = ?",
                     testAccountId
+            );
+        }
+
+        if (customerId != null) {
+            jdbcTemplate.update(
+                    "DELETE FROM customer WHERE customer_id = ?",
+                    customerId
             );
         }
     }
@@ -83,7 +116,7 @@ class ConcurrentWithdrawalTest {
                             testAccountId,
                             new BigDecimal("7000.00"),
                             "CONCURRENT-WITH-7000-" + testAccountId,
-                            1L
+                            3L
                     );
                     return true;
                 } catch (RuntimeException exception) {
@@ -99,7 +132,7 @@ class ConcurrentWithdrawalTest {
                             testAccountId,
                             new BigDecimal("5000.00"),
                             "CONCURRENT-WITH-5000-" + testAccountId,
-                            1L
+                            3L
                     );
                     return true;
                 } catch (RuntimeException exception) {
@@ -141,7 +174,6 @@ class ConcurrentWithdrawalTest {
         }
     }
 
-
     @Test
     void shouldProcessSameIdempotencyKeyOnlyOnceDuringConcurrentWithdrawals()
             throws Exception {
@@ -161,7 +193,7 @@ class ConcurrentWithdrawalTest {
                             testAccountId,
                             withdrawalAmount,
                             idempotencyKey,
-                            1L
+                            3L
                     );
                     return true;
                 } catch (RuntimeException exception) {
@@ -177,7 +209,7 @@ class ConcurrentWithdrawalTest {
                             testAccountId,
                             withdrawalAmount,
                             idempotencyKey,
-                            1L
+                            3L
                     );
                     return true;
                 } catch (RuntimeException exception) {
@@ -203,7 +235,10 @@ class ConcurrentWithdrawalTest {
             );
 
             assertEquals(1, transactionCount);
-            assertEquals(0, finalBalance.compareTo(new BigDecimal("9000.00")));
+            assertEquals(
+                    0,
+                    finalBalance.compareTo(new BigDecimal("9000.00"))
+            );
 
         } finally {
             executor.shutdownNow();

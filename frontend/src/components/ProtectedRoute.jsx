@@ -3,11 +3,14 @@ import React, { useEffect } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-export default function ProtectedRoute({ children, allowedRoles }) {
+export default function ProtectedRoute({
+  children,
+  allowedRoles,
+  allowTemporaryPassword = false,
+}) {
   const { token, user } = useAuth();
 
   useEffect(() => {
-    // Prevent protected pages from being restored from browser cache.
     const handlePageShow = (event) => {
       if (event.persisted) {
         window.location.reload();
@@ -25,8 +28,28 @@ export default function ProtectedRoute({ children, allowedRoles }) {
     return <Navigate to="/login" replace />;
   }
 
+  // Temporary-password users must change their password first.
+  if (user.mustChangePassword && !allowTemporaryPassword) {
+    return <Navigate to="/change-temporary-password" replace />;
+  }
+
+  // Normal users should not access the temporary password page.
+  if (allowTemporaryPassword && !user.mustChangePassword) {
+    return (
+      <Navigate
+        to={user.role === "ADMIN" ? "/admin" : "/"}
+        replace
+      />
+    );
+  }
+
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/" replace />;
+    return (
+      <Navigate
+        to={user.role === "ADMIN" ? "/admin" : "/"}
+        replace
+      />
+    );
   }
 
   return children;

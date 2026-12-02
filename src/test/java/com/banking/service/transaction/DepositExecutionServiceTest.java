@@ -1,19 +1,19 @@
 
 package com.banking.service.transaction;
 
+import com.banking.exception.InvalidTransactionException;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import com.banking.exception.InvalidTransactionException;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 class DepositExecutionServiceTest {
@@ -24,6 +24,7 @@ class DepositExecutionServiceTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    private Long customerId;
     private Long accountId;
     private String idempotencyKey;
 
@@ -31,6 +32,15 @@ class DepositExecutionServiceTest {
     void setUp() {
 
         idempotencyKey = "FAIL-" + UUID.randomUUID();
+
+        customerId = jdbcTemplate.queryForObject(
+                "INSERT INTO customer (full_name, phone, address) " +
+                        "VALUES (?, ?, ?) RETURNING customer_id",
+                Long.class,
+                "Deposit Execution Test",
+                "E" + System.currentTimeMillis(),
+                "Test Address"
+        );
 
         String accountNumber =
                 "F" + UUID.randomUUID().toString()
@@ -43,7 +53,7 @@ class DepositExecutionServiceTest {
                         "VALUES (?, ?, ?, ?, ?, ?) " +
                         "RETURNING account_id",
                 Long.class,
-                1L,
+                customerId,
                 accountNumber,
                 "SAVINGS",
                 new BigDecimal("10000.00"),
@@ -60,7 +70,7 @@ class DepositExecutionServiceTest {
                         accountId,
                         new BigDecimal("500.00"),
                         idempotencyKey,
-                        1L
+                        3L
                 )
         );
 
@@ -70,7 +80,10 @@ class DepositExecutionServiceTest {
                 accountId
         );
 
-        assertEquals(new BigDecimal("10000.00"), balance);
+        assertEquals(
+                0,
+                new BigDecimal("10000.00").compareTo(balance)
+        );
 
         String status = jdbcTemplate.queryForObject(
                 "SELECT status FROM bank_transaction " +
@@ -136,6 +149,13 @@ class DepositExecutionServiceTest {
             jdbcTemplate.update(
                     "DELETE FROM account WHERE account_id = ?",
                     accountId
+            );
+        }
+
+        if (customerId != null) {
+            jdbcTemplate.update(
+                    "DELETE FROM customer WHERE customer_id = ?",
+                    customerId
             );
         }
     }

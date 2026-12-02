@@ -10,6 +10,7 @@ import java.util.Optional;
 import com.banking.model.Customer;
 import com.banking.repository.CustomerRepository;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDateTime;
 
 @Service
 public class AuthService {
@@ -102,7 +103,6 @@ public class AuthService {
 
     public LoginResponse login(String username, String password) {
 
-        // 1. Validate empty fields
         if (username == null || username.trim().isEmpty()) {
             throw new IllegalArgumentException("Username is required.");
         }
@@ -111,33 +111,123 @@ public class AuthService {
             throw new IllegalArgumentException("Password is required.");
         }
 
-        // 2. Find user by username
-        Optional<AppUser> optionalUser =
-                appUserRepository.findByUsername(username.trim());
+        AppUser user = appUserRepository.findByUsername(username.trim())
+                .orElseThrow(() ->
+                        new InvalidCredentialsException(
+                                "Invalid username or password."
+                        )
+                );
 
-        if (!optionalUser.isPresent()) {
-            throw new InvalidCredentialsException("Invalid username or password.");
-        }
-
-        AppUser user = optionalUser.get();
-
-        // 3. Check whether account is active
         if (!user.isActive()) {
             throw new IllegalArgumentException("Your account is inactive.");
         }
 
-        // 4. Verify password using BCrypt
         if (!passwordEncoder.matches(password, user.getPasswordHash())) {
-            throw new InvalidCredentialsException("Invalid username or password.");
+            throw new InvalidCredentialsException(
+                    "Invalid username or password."
+            );
         }
 
-        // 5. Return login response
+        if (user.isMustChangePassword()) {
+
+            if (user.getTemporaryPasswordExpiresAt() == null
+                    || !user.getTemporaryPasswordExpiresAt()
+                    .isAfter(LocalDateTime.now())) {
+
+                throw new InvalidCredentialsException(
+                        "Your temporary password has expired. Please contact the bank."
+                );
+            }
+
+            if (user.isTemporaryPasswordUsed()) {
+                throw new InvalidCredentialsException(
+                        "Your temporary password has already been used. Please contact the bank."
+                );
+            }
+
+            boolean claimed = appUserRepository.claimTemporaryPasswordLogin(
+                    user.getUserId()
+            );
+
+            if (!claimed) {
+                throw new InvalidCredentialsException(
+                        "Your temporary password has already been used or expired. Please contact the bank."
+                );
+            }
+
+            String token = jwtService.generateTemporaryPasswordToken(user);
+
+            return new LoginResponse(
+                    user.getUserId(),
+                    user.getUsername(),
+                    user.getRole(),
+                    token,
+                    true
+            );
+        }
+
         String token = jwtService.generateToken(user);
+
         return new LoginResponse(
                 user.getUserId(),
                 user.getUsername(),
                 user.getRole(),
-                token
+                token,
+                false
+        );
+    }
+
+    public void changeTemporaryPassword(
+            String username,
+            String newPassword,
+            String confirmPassword) {
+
+        if (newPassword == null || newPassword.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "New password is required."
+            );
+        }
+
+        if (newPassword.length() < 8) {
+            throw new IllegalArgumentException(
+                    "Password must contain at least 8 characters."
+            );
+        }
+
+        if (!newPassword.equals(confirmPassword)) {
+            throw new IllegalArgumentException(
+                    "Passwords do not match."
+            );
+        }
+
+        AppUser user = appUserRepository.findByUsername(username)
+                .orElseThrow(() ->
+                        new InvalidCredentialsException(
+                                "Invalid user."
+                        )
+                );
+
+        if (!user.isMustChangePassword()) {
+            throw new IllegalArgumentException(
+                    "Password change is not required."
+            );
+        }
+
+        if (user.getTemporaryPasswordExpiresAt() == null
+                || user.getTemporaryPasswordExpiresAt()
+                .isBefore(LocalDateTime.now())) {
+
+            throw new InvalidCredentialsException(
+                    "Your temporary password has expired."
+            );
+        }
+
+        String encodedPassword =
+                passwordEncoder.encode(newPassword);
+
+        appUserRepository.updatePasswordAndActivate(
+                user.getUserId(),
+                encodedPassword
         );
     }
 

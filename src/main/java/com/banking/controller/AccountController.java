@@ -1,9 +1,10 @@
 
 package com.banking.controller;
 
+import com.banking.dto.request.AccountApplicationRequest;
+import com.banking.dto.response.RecipientDetailsResponse;
 import com.banking.model.Account;
 import com.banking.model.AppUser;
-import com.banking.dto.response.RecipientDetailsResponse;
 import com.banking.repository.AppUserRepository;
 import com.banking.service.AccountApplicationService;
 import com.banking.service.AccountService;
@@ -35,10 +36,10 @@ public class AccountController {
         this.appUserRepository = appUserRepository;
     }
 
-    // Submit an account application instead of creating an account directly
+    // Submit an account application after PIN and customer-detail verification
     @PostMapping("/apply")
     public Map<String, Object> submitApplication(
-            @RequestBody Map<String, String> request,
+            @RequestBody AccountApplicationRequest request,
             Authentication authentication) {
 
         AppUser user = appUserRepository.findByUsername(authentication.getName())
@@ -49,7 +50,7 @@ public class AccountController {
 
         Long applicationId = applicationService.submitApplication(
                 user.getUserId(),
-                request.get("accountType")
+                request
         );
 
         Map<String, Object> response = new HashMap<>();

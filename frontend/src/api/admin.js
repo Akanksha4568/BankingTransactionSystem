@@ -85,3 +85,33 @@ export async function getKycDocument(kycId, documentType) {
   );
   return response.data;
 }
+
+export async function getTopAccountsByTransactionVolume() {
+  const { data } = await api.get("/api/admin/reports/top-accounts");
+  return data;
+}
+
+export async function getFailedTransactionsByReason() {
+  const { data } = await api.get("/api/admin/reports/failed-by-reason");
+  return data;
+}
+
+export async function getDailyTransactionAmountByType() {
+  const { data } = await api.get("/api/admin/reports/daily-amount-by-type");
+  return data;
+}
+
+export async function getAccountsOverTransactionThreshold(threshold = 5) {
+  const { data } = await api.get(
+    "/api/admin/reports/accounts-over-threshold",
+    { params: { threshold } }
+  );
+  return data;
+}
+
+export async function getCustomerTransactionHistory(customerId) {
+  const { data } = await api.get(
+    `/api/admin/reports/customers/${customerId}/transactions`
+  );
+  return data;
+}

@@ -1094,3 +1094,260 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* =========================================
+   ADMIN DASHBOARD - DARK MODE FIX
+   ========================================= */
+
+.app-shell.user-theme-dark .admin-dashboard,
+.app-shell.user-theme-dark .admin-dashboard-content,
+.app-shell.user-theme-dark .dashboard-content,
+.app-shell.user-theme-dark .dashboard-overview,
+.app-shell.user-theme-dark .dashboard-container,
+.app-shell.user-theme-dark .admin-page,
+.app-shell.user-theme-dark .page-content {
+  background-color: #11182b !important;
+  color: #e8edff !important;
+}
+
+/* Dashboard headings */
+.app-shell.user-theme-dark .admin-dashboard h1,
+.app-shell.user-theme-dark .admin-dashboard h2,
+.app-shell.user-theme-dark .dashboard-content h1,
+.app-shell.user-theme-dark .dashboard-content h2 {
+  color: #e8edff !important;
+}
+
+/* Dashboard descriptions */
+.app-shell.user-theme-dark .admin-dashboard p,
+.app-shell.user-theme-dark .dashboard-content p {
+  color: #aab8d5 !important;
+}
+
+/* Keep dashboard statistic cards colorful */
+.app-shell.user-theme-dark .admin-dashboard .stat-card,
+.app-shell.user-theme-dark .dashboard-content .stat-card {
+  color: #ffffff;
+}
+
+/* Dashboard refresh button */
+.app-shell.user-theme-dark .admin-dashboard button,
+.app-shell.user-theme-dark .dashboard-content button {
+  color: #ffffff;
+}
+
+/* =========================================
+   ADMIN KYC PAGE - DARK MODE
+   ========================================= */
+
+.app-shell.user-theme-dark .panel,
+.app-shell.user-theme-dark .card,
+.app-shell.user-theme-dark .table-container,
+.app-shell.user-theme-dark .table-wrapper,
+.app-shell.user-theme-dark .content-card {
+  background: #1b2740 !important;
+  color: #e8edff !important;
+  border-color: #344463 !important;
+}
+
+/* KYC card headings */
+.app-shell.user-theme-dark .panel h1,
+.app-shell.user-theme-dark .panel h2,
+.app-shell.user-theme-dark .panel h3,
+.app-shell.user-theme-dark .card h1,
+.app-shell.user-theme-dark .card h2,
+.app-shell.user-theme-dark .card h3 {
+  color: #e8edff !important;
+}
+
+/* KYC descriptions and labels */
+.app-shell.user-theme-dark .panel p,
+.app-shell.user-theme-dark .card p,
+.app-shell.user-theme-dark .panel label,
+.app-shell.user-theme-dark .card label {
+  color: #aebddd !important;
+}
+
+/* KYC table */
+.app-shell.user-theme-dark table {
+  background: #1b2740 !important;
+  color: #dce6ff !important;
+  border-color: #344463 !important;
+}
+
+.app-shell.user-theme-dark table th {
+  background: #263653 !important;
+  color: #e8edff !important;
+}
+
+.app-shell.user-theme-dark table td {
+  background: #1b2740 !important;
+  color: #b9c9e8 !important;
+  border-color: #344463 !important;
+}
+
+/* Table hover */
+.app-shell.user-theme-dark table tbody tr:hover td {
+  background: #253550 !important;
+}
+
+/* Horizontal table scrollbar */
+.app-shell.user-theme-dark .table-container,
+.app-shell.user-theme-dark .table-wrapper {
+  scrollbar-color: #526482 #1b2740;
+}
+
+
+/* =========================================
+   ACCOUNT APPLICATION VERIFICATION FORM
+========================================= */
+
+.application-verification-section {
+  margin-top: 30px;
+  padding: 25px;
+  border: 1px solid #e4eaf3;
+  border-radius: 16px;
+  background: #f9fbff;
+}
+
+.application-verification-section h3 {
+  margin: 0 0 8px;
+  color: #172b50;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.application-verification-section > p {
+  margin: 0 0 24px;
+  color: #8290a7;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.application-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+
+.application-form-field label {
+  color: #263c62;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.application-form-field input,
+.application-form-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 15px;
+  border: 1px solid #dce4f0;
+  border-radius: 10px;
+  outline: none;
+  background: #ffffff;
+  color: #172b50;
+  font-family: inherit;
+  font-size: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.application-form-field input {
+  min-height: 47px;
+}
+
+.application-form-field textarea {
+  min-height: 100px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.application-form-field input::placeholder,
+.application-form-field textarea::placeholder {
+  color: #a2aec1;
+  font-size: 13px;
+}
+
+.application-form-field input:focus,
+.application-form-field textarea:focus {
+  border-color: #3159a5;
+  box-shadow: 0 0 0 3px rgba(49, 89, 165, 0.10);
+}
+
+.application-form-field input:disabled,
+.application-form-field textarea:disabled {
+  background: #f0f3f8;
+  cursor: not-allowed;
+}
+
+.application-form-field small {
+  color: #8290a7;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* Transaction PIN field */
+
+.application-form-field:has(input[name="pin"]) {
+  padding: 18px;
+  border: 1px solid #dce5f4;
+  border-radius: 12px;
+  background: #f1f5fc;
+}
+
+.application-form-field:has(input[name="pin"]) input {
+  max-width: 220px;
+  letter-spacing: 6px;
+  font-size: 19px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Verification section spacing */
+
+.application-verification-section .application-form-field:last-child {
+  margin-bottom: 0;
+}
+
+/* Success and error messages */
+
+.add-account-error {
+  align-items: flex-start;
+  line-height: 1.5;
+}
+
+.add-account-success {
+  align-items: flex-start;
+  line-height: 1.6;
+}
+
+.add-account-success svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.add-account-success strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.add-account-success p {
+  margin: 5px 0 0;
+}
+
+/* Responsive layout */
+
+@media (max-width: 650px) {
+  .application-verification-section {
+    padding: 17px;
+    margin-top: 22px;
+  }
+
+  .application-verification-section h3 {
+    font-size: 16px;
+  }
+
+  .application-form-field:has(input[name="pin"]) input {
+    max-width: 100%;
+  }
+}

@@ -103,6 +103,14 @@ public class PasswordSetupService {
 
         tokenRepository.save(token);
 
-        emailService.sendPasswordSetupOtp(email, otp);
+        AppUser user = appUserRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "User not found"));
+
+        emailService.sendPasswordSetupOtp(
+                email,
+                user.getUsername(),
+                otp
+        );
     }
 }

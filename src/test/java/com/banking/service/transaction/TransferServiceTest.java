@@ -1,19 +1,21 @@
+
 package com.banking.service.transaction;
 
 import com.banking.model.BankTransaction;
 import com.banking.repository.AccountRepository;
+import com.banking.exception.InsufficientBalanceException;
+import com.banking.exception.DuplicateTransactionException;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.jdbc.core.JdbcTemplate;
-import com.banking.exception.InsufficientBalanceException;
-import com.banking.exception.DuplicateTransactionException;
 
 import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.BeforeEach;
 
 @SpringBootTest
 @Transactional
@@ -28,33 +30,56 @@ class TransferServiceTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    private Long testCustomerId;
+    private Long senderAccountId;
+
     @BeforeEach
     void setUp() {
-        jdbcTemplate.update(
-                "UPDATE account SET balance = ?, status = 'ACTIVE', currency = 'INR' WHERE account_id = ?",
-                new BigDecimal("10000.00"),
-                1L
+
+        testCustomerId = jdbcTemplate.queryForObject(
+                "INSERT INTO customer (full_name, phone, address) " +
+                        "VALUES (?, ?, ?) RETURNING customer_id",
+                Long.class,
+                "Transfer Test Customer",
+                "T" + System.currentTimeMillis(),
+                "Test Address"
+        );
+
+        senderAccountId = jdbcTemplate.queryForObject(
+                "INSERT INTO account " +
+                        "(customer_id, account_number, account_type, balance, currency, status) " +
+                        "VALUES (?, ?, 'SAVINGS', 10000.00, 'INR', 'ACTIVE') " +
+                        "RETURNING account_id",
+                Long.class,
+                testCustomerId,
+                "S" + System.nanoTime()
+        );
+    }
+
+    private Long createReceiverAccount(String currency) {
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO account " +
+                        "(customer_id, account_number, account_type, balance, currency, status) " +
+                        "VALUES (?, ?, 'SAVINGS', 0.00, ?, 'ACTIVE') " +
+                        "RETURNING account_id",
+                Long.class,
+                testCustomerId,
+                "T" + System.nanoTime(),
+                currency
         );
     }
 
     @Test
     void shouldTransferMoneySuccessfully() {
 
-        Long receiverAccountId = jdbcTemplate.queryForObject(
-                "INSERT INTO account " +
-                        "(customer_id, account_number, account_type, balance, currency, status) " +
-                        "VALUES (1, ?, 'SAVINGS', 0.00, 'INR', 'ACTIVE') " +
-                        "RETURNING account_id",
-                Long.class,
-                "T" + System.nanoTime()
-        );
+        Long receiverAccountId = createReceiverAccount("INR");
 
         BankTransaction transaction = transferService.transfer(
-                1L,
+                senderAccountId,
                 receiverAccountId,
                 new BigDecimal("1000.00"),
                 "TRANSFER-TEST-" + System.nanoTime(),
-                1L
+                3L
         );
 
         assertEquals("TRANSFER", transaction.getTransactionType());
@@ -62,7 +87,7 @@ class TransferServiceTest {
         assertEquals(new BigDecimal("1000.00"), transaction.getAmount());
 
         BigDecimal senderBalance =
-                accountRepository.findById(1L).get().getBalance();
+                accountRepository.findById(senderAccountId).get().getBalance();
 
         BigDecimal receiverBalance =
                 accountRepository.findById(receiverAccountId).get().getBalance();
@@ -74,27 +99,20 @@ class TransferServiceTest {
     @Test
     void shouldRejectTransferWhenBalanceIsInsufficient() {
 
-        Long receiverAccountId = jdbcTemplate.queryForObject(
-                "INSERT INTO account " +
-                        "(customer_id, account_number, account_type, balance, currency, status) " +
-                        "VALUES (1, ?, 'SAVINGS', 0.00, 'INR', 'ACTIVE') " +
-                        "RETURNING account_id",
-                Long.class,
-                "T" + System.nanoTime()
-        );
+        Long receiverAccountId = createReceiverAccount("INR");
 
         assertThrows(InsufficientBalanceException.class, () ->
                 transferService.transfer(
-                        1L,
+                        senderAccountId,
                         receiverAccountId,
                         new BigDecimal("20000.00"),
                         "TRANSFER-TEST-002",
-                        1L
+                        3L
                 )
         );
 
         BigDecimal senderBalance =
-                accountRepository.findById(1L).get().getBalance();
+                accountRepository.findById(senderAccountId).get().getBalance();
 
         BigDecimal receiverBalance =
                 accountRepository.findById(receiverAccountId).get().getBalance();
@@ -108,16 +126,16 @@ class TransferServiceTest {
 
         assertThrows(IllegalArgumentException.class, () ->
                 transferService.transfer(
-                        1L,
-                        1L,
+                        senderAccountId,
+                        senderAccountId,
                         new BigDecimal("500.00"),
                         "TRANSFER-TEST-003",
-                        1L
+                        3L
                 )
         );
 
         BigDecimal balance =
-                accountRepository.findById(1L).get().getBalance();
+                accountRepository.findById(senderAccountId).get().getBalance();
 
         assertEquals(new BigDecimal("10000.00"), balance);
     }
@@ -125,29 +143,22 @@ class TransferServiceTest {
     @Test
     void shouldNotProcessSameTransferTwice() {
 
-        Long receiverAccountId = jdbcTemplate.queryForObject(
-                "INSERT INTO account " +
-                        "(customer_id, account_number, account_type, balance, currency, status) " +
-                        "VALUES (1, ?, 'SAVINGS', 0.00, 'INR', 'ACTIVE') " +
-                        "RETURNING account_id",
-                Long.class,
-                "T" + System.nanoTime()
-        );
+        Long receiverAccountId = createReceiverAccount("INR");
 
         BankTransaction firstTransaction = transferService.transfer(
-                1L,
+                senderAccountId,
                 receiverAccountId,
                 new BigDecimal("1000.00"),
                 "TRANSFER-TEST-004",
-                1L
+                3L
         );
 
         BankTransaction secondTransaction = transferService.transfer(
-                1L,
+                senderAccountId,
                 receiverAccountId,
                 new BigDecimal("1000.00"),
                 "TRANSFER-TEST-004",
-                1L
+                3L
         );
 
         assertEquals(
@@ -156,7 +167,7 @@ class TransferServiceTest {
         );
 
         BigDecimal senderBalance =
-                accountRepository.findById(1L).get().getBalance();
+                accountRepository.findById(senderAccountId).get().getBalance();
 
         BigDecimal receiverBalance =
                 accountRepository.findById(receiverAccountId).get().getBalance();
@@ -168,35 +179,28 @@ class TransferServiceTest {
     @Test
     void shouldRejectSameKeyWithDifferentTransferAmount() {
 
-        Long receiverAccountId = jdbcTemplate.queryForObject(
-                "INSERT INTO account " +
-                        "(customer_id, account_number, account_type, balance, currency, status) " +
-                        "VALUES (1, ?, 'SAVINGS', 0.00, 'INR', 'ACTIVE') " +
-                        "RETURNING account_id",
-                Long.class,
-                "T" + System.nanoTime()
-        );
+        Long receiverAccountId = createReceiverAccount("INR");
 
         transferService.transfer(
-                1L,
+                senderAccountId,
                 receiverAccountId,
                 new BigDecimal("1000.00"),
                 "TRANSFER-TEST-005",
-                1L
+                3L
         );
 
         assertThrows(DuplicateTransactionException.class, () ->
                 transferService.transfer(
-                        1L,
+                        senderAccountId,
                         receiverAccountId,
                         new BigDecimal("2000.00"),
                         "TRANSFER-TEST-005",
-                        1L
+                        3L
                 )
         );
 
         BigDecimal senderBalance =
-                accountRepository.findById(1L).get().getBalance();
+                accountRepository.findById(senderAccountId).get().getBalance();
 
         assertEquals(new BigDecimal("9000.00"), senderBalance);
     }
@@ -204,29 +208,23 @@ class TransferServiceTest {
     @Test
     void shouldRejectTransferBetweenDifferentCurrencies() {
 
-        Long receiverAccountId = jdbcTemplate.queryForObject(
-                "INSERT INTO account " +
-                        "(customer_id, account_number, account_type, balance, currency, status) " +
-                        "VALUES (1, ?, 'SAVINGS', 0.00, 'USD', 'ACTIVE') " +
-                        "RETURNING account_id",
-                Long.class,
-                "CUR" + System.nanoTime()
-        );
+        Long receiverAccountId = createReceiverAccount("USD");
 
         assertThrows(IllegalArgumentException.class, () ->
                 transferService.transfer(
-                        1L,
+                        senderAccountId,
                         receiverAccountId,
                         new BigDecimal("1000.00"),
                         "TRANSFER-CURRENCY-TEST",
-                        1L
+                        3L
                 )
         );
 
         assertEquals(
                 new BigDecimal("10000.00"),
-                accountRepository.findById(1L)
-                        .orElseThrow(() -> new IllegalStateException("Account not found."))
+                accountRepository.findById(senderAccountId)
+                        .orElseThrow(() ->
+                                new IllegalStateException("Account not found."))
                         .getBalance()
         );
     }

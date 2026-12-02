@@ -24,6 +24,15 @@ export async function setupPasswordRequest(payload) {
   return data;
 }
 
+// Change temporary password after first login
+export async function changeTemporaryPasswordRequest(payload) {
+  const { data } = await api.post(
+    '/api/auth/change-temporary-password',
+    payload
+  );
+  return data;
+}
+
 // Submit KYC details and identity documents
 export async function submitKycRequest(details, identityDocument, addressDocument, token) {
   const formData = new FormData();

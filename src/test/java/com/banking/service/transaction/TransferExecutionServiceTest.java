@@ -1,19 +1,19 @@
 
 package com.banking.service.transaction;
 
+import com.banking.exception.InvalidTransactionException;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import com.banking.exception.InvalidTransactionException;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 class TransferExecutionServiceTest {
@@ -24,6 +24,7 @@ class TransferExecutionServiceTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    private Long customerId;
     private Long fromAccountId;
     private Long toAccountId;
     private String idempotencyKey;
@@ -32,6 +33,15 @@ class TransferExecutionServiceTest {
     void setUp() {
 
         idempotencyKey = "TFAIL-" + UUID.randomUUID();
+
+        customerId = jdbcTemplate.queryForObject(
+                "INSERT INTO customer (full_name, phone, address) " +
+                        "VALUES (?, ?, ?) RETURNING customer_id",
+                Long.class,
+                "Transfer Execution Test",
+                "X" + System.currentTimeMillis(),
+                "Test Address"
+        );
 
         String fromAccountNumber =
                 "T" + UUID.randomUUID().toString()
@@ -48,7 +58,7 @@ class TransferExecutionServiceTest {
                         "VALUES (?, ?, ?, ?, ?, ?) " +
                         "RETURNING account_id",
                 Long.class,
-                1L,
+                customerId,
                 fromAccountNumber,
                 "SAVINGS",
                 new BigDecimal("10000.00"),
@@ -63,7 +73,7 @@ class TransferExecutionServiceTest {
                         "VALUES (?, ?, ?, ?, ?, ?) " +
                         "RETURNING account_id",
                 Long.class,
-                1L,
+                customerId,
                 toAccountNumber,
                 "SAVINGS",
                 new BigDecimal("5000.00"),
@@ -81,7 +91,7 @@ class TransferExecutionServiceTest {
                         toAccountId,
                         new BigDecimal("500.00"),
                         idempotencyKey,
-                        1L
+                        3L
                 )
         );
 
@@ -97,8 +107,15 @@ class TransferExecutionServiceTest {
                 toAccountId
         );
 
-        assertEquals(new BigDecimal("10000.00"), fromBalance);
-        assertEquals(new BigDecimal("5000.00"), toBalance);
+        assertEquals(
+                0,
+                new BigDecimal("10000.00").compareTo(fromBalance)
+        );
+
+        assertEquals(
+                0,
+                new BigDecimal("5000.00").compareTo(toBalance)
+        );
 
         String status = jdbcTemplate.queryForObject(
                 "SELECT status FROM bank_transaction " +
@@ -173,5 +190,13 @@ class TransferExecutionServiceTest {
                     toAccountId
             );
         }
+
+        if (customerId != null) {
+            jdbcTemplate.update(
+                    "DELETE FROM customer WHERE customer_id = ?",
+                    customerId
+            );
+        }
     }
 }
+

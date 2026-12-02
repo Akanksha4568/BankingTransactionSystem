@@ -23,9 +23,12 @@ export function AuthProvider({ children }) {
       userId: response.userId,
       username: response.username,
       role: response.role,
+      mustChangePassword: response.mustChangePassword === true,
     };
+
     setUser(nextUser);
     setToken(response.token);
+
     sessionStorage.setItem('banking_user', JSON.stringify(nextUser));
     sessionStorage.setItem('banking_token', response.token);
   };
@@ -37,7 +40,16 @@ export function AuthProvider({ children }) {
     sessionStorage.removeItem('banking_token');
   };
 
-  const value = useMemo(() => ({ user, token, signIn, signOut }), [user, token]);
+  const value = useMemo(
+    () => ({
+      user,
+      token,
+      signIn,
+      signOut,
+      mustChangePassword: user?.mustChangePassword === true,
+    }),
+    [user, token]
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

@@ -334,4 +334,106 @@ public class AdminController {
                 )
                 .body(resource);
     }
+    @GetMapping("/reports/top-accounts")
+    public List<Map<String, Object>> getTopAccountsByTransactionVolume() {
+
+        String sql = "SELECT " +
+                "a.account_id AS accountId, " +
+                "a.account_number AS accountNumber, " +
+                "c.full_name AS customerName, " +
+                "COUNT(t.transaction_id) AS transactionCount " +
+                "FROM account a " +
+                "INNER JOIN customer c ON a.customer_id = c.customer_id " +
+                "LEFT JOIN bank_transaction t " +
+                "ON t.from_account_id = a.account_id " +
+                "OR t.to_account_id = a.account_id " +
+                "GROUP BY a.account_id, a.account_number, c.full_name " +
+                "ORDER BY transactionCount DESC " +
+                "LIMIT 10";
+
+        return jdbcTemplate.queryForList(sql);
+    }
+
+    @GetMapping("/reports/failed-by-reason")
+    public List<Map<String, Object>> getFailedTransactionsByReason() {
+
+        String sql = "SELECT " +
+                "COALESCE(NULLIF(TRIM(failure_reason), ''), 'Unknown') AS failureReason, " +
+                "COUNT(*) AS transactionCount " +
+                "FROM failed_transaction " +
+                "GROUP BY failure_reason " +
+                "ORDER BY transactionCount DESC";
+
+        return jdbcTemplate.queryForList(sql);
+    }
+
+    @GetMapping("/reports/daily-amount-by-type")
+    public List<Map<String, Object>> getDailyTransactionAmountByType() {
+
+        String sql = "SELECT " +
+                "CAST(created_at AS DATE) AS transactionDate, " +
+                "transaction_type AS transactionType, " +
+                "SUM(amount) AS totalAmount, " +
+                "COUNT(*) AS transactionCount " +
+                "FROM bank_transaction " +
+                "WHERE status = 'SUCCESS' " +
+                "GROUP BY CAST(created_at AS DATE), transaction_type " +
+                "ORDER BY transactionDate DESC, transactionType";
+
+        return jdbcTemplate.queryForList(sql);
+    }
+    @GetMapping("/reports/accounts-over-threshold")
+    public List<Map<String, Object>> getAccountsOverTransactionThreshold(
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "5") int threshold) {
+
+        if (threshold < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Transaction threshold cannot be negative."
+            );
+        }
+
+        String sql = "SELECT " +
+                "a.account_id AS accountId, " +
+                "a.account_number AS accountNumber, " +
+                "c.full_name AS customerName, " +
+                "COUNT(t.transaction_id) AS transactionCount " +
+                "FROM account a " +
+                "INNER JOIN customer c ON a.customer_id = c.customer_id " +
+                "INNER JOIN bank_transaction t " +
+                "ON t.from_account_id = a.account_id " +
+                "OR t.to_account_id = a.account_id " +
+                "GROUP BY a.account_id, a.account_number, c.full_name " +
+                "HAVING COUNT(t.transaction_id) > ? " +
+                "ORDER BY transactionCount DESC";
+
+        return jdbcTemplate.queryForList(sql, threshold);
+    }
+    @GetMapping("/reports/customers/{customerId}/transactions")
+    public List<Map<String, Object>> getCustomerTransactionHistory(
+            @PathVariable Long customerId) {
+        if (customerId == null || customerId <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid customer ID."
+            );
+        }
+        String sql = "SELECT " +
+                "t.transaction_id AS transactionId, " +
+                "t.from_account_id AS fromAccountId, " +
+                "t.to_account_id AS toAccountId, " +
+                "t.transaction_type AS transactionType, " +
+                "t.amount AS amount, " +
+                "t.status AS status, " +
+                "t.description AS description, " +
+                "t.created_at AS createdAt " +
+                "FROM bank_transaction t " +
+                "WHERE t.from_account_id IN " +
+                "(SELECT account_id FROM account WHERE customer_id = ?) " +
+                "OR t.to_account_id IN " +
+                "(SELECT account_id FROM account WHERE customer_id = ?) " +
+                "ORDER BY t.created_at DESC";
+
+        return jdbcTemplate.queryForList(sql, customerId, customerId);
+    }
 }

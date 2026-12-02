@@ -10,7 +10,7 @@ public class TransferRequest {
     private Long toAccountId;
     private BigDecimal amount;
     private String idempotencyKey;
-    private String confirmationPassword;
+    private String pin;
 
     public Long getUserId() {
         return userId;
@@ -52,11 +52,11 @@ public class TransferRequest {
         this.idempotencyKey = idempotencyKey;
     }
 
-    public String getConfirmationPassword() {
-        return confirmationPassword;
+    public String getPin() {
+        return pin;
     }
 
-    public void setConfirmationPassword(String confirmationPassword) {
-        this.confirmationPassword = confirmationPassword;
+    public void setPin(String pin) {
+        this.pin = pin;
     }
 }

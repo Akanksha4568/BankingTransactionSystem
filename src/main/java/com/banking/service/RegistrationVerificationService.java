@@ -76,13 +76,17 @@ public class RegistrationVerificationService {
         verification.setPhone(request.getPhone().trim());
         verification.setAddress(request.getAddress().trim());
         verification.setAccountType(request.getAccountType().toUpperCase());
+        System.out.println(
+                "DEBUG - Registration account type: " +
+                        verification.getAccountType()
+        );
         verification.setOtpHash(passwordEncoder.encode(otp));
         verification.setExpiresAt(LocalDateTime.now().plusMinutes(5));
         verification.setAttempts(0);
 
         verificationRepository.save(verification);
 
-        emailService.sendRegistrationOtp(email, otp);
+        emailService.sendRegistrationOtp(email, username, otp);
     }
 
     @Transactional(noRollbackFor = IllegalArgumentException.class)
@@ -152,13 +156,11 @@ public class RegistrationVerificationService {
         Customer savedCustomer = customerRepository.save(customer);
 
         String kycToken = kycAccessService.createAccessToken(
-                savedCustomer.getCustomerId());
+                savedCustomer.getCustomerId(),
+                verification.getAccountType()
+        );
 
-        Long applicationId = applicationService.submitApplication(
-                userId,
-                verification.getAccountType());
-
-        emailService.sendApplicationSubmittedEmail(normalizedEmail);
+        Long applicationId = null;
 
         verificationRepository.deleteByEmail(normalizedEmail);
 

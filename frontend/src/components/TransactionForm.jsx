@@ -5,7 +5,9 @@ import Notice from "./Notice";
 import { getErrorMessage } from "../api/client";
 import {
   getMyAccounts,
-  lookupRecipientByPhone
+  lookupRecipientByPhone,
+  getTransactionPinStatus,
+  setupTransactionPin,
 } from "../api/transactions";
 
 const makeKey = (prefix) =>
@@ -28,8 +30,10 @@ export default function TransactionForm({ kind, submit }) {
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
 
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [confirmationPassword, setConfirmationPassword] = useState("");
+  const [showPinModal, setShowPinModal] = useState(false);
+  const [pinMode, setPinMode] = useState("verify");
+  const [pin, setPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
 
   const isDeposit = kind === "deposit";
   const isTransfer = kind === "transfer";
@@ -57,8 +61,9 @@ export default function TransactionForm({ kind, submit }) {
       setAccounts(list);
 
       setAccountId((previous) =>
-        list.some((account) =>
-          String(account.accountId) === String(previous)
+        list.some(
+          (account) =>
+            String(account.accountId) === String(previous)
         )
           ? previous
           : ""
@@ -74,6 +79,11 @@ export default function TransactionForm({ kind, submit }) {
   useEffect(() => {
     loadAccounts();
   }, []);
+
+  useEffect(() => {
+    setResult(null);
+    setError("");
+  }, [kind]);
 
   const accountLabel = (account) => {
     const balance = Number(account.balance || 0).toFixed(2);
@@ -110,7 +120,7 @@ export default function TransactionForm({ kind, submit }) {
     }
   };
 
-  const executeTransaction = async (password = null) => {
+  const executeTransaction = async (transactionPin) => {
     if (!user?.userId) {
       setError("Your session has expired. Please log in again.");
       return;
@@ -120,12 +130,12 @@ export default function TransactionForm({ kind, submit }) {
       userId: user.userId,
       amount: Number(amount),
       idempotencyKey: makeKey(kind.toUpperCase()),
+      pin: transactionPin,
     };
 
     if (isTransfer) {
       payload.fromAccountId = Number(accountId);
       payload.toAccountId = Number(toAccountId);
-      payload.confirmationPassword = password;
     } else {
       payload.accountId = Number(accountId);
     }
@@ -143,9 +153,11 @@ export default function TransactionForm({ kind, submit }) {
         setRecipientPhone("");
         setRecipient(null);
         setToAccountId("");
-        setConfirmationPassword("");
-        setShowPasswordModal(false);
       }
+
+      setPin("");
+      setConfirmPin("");
+      setShowPinModal(false);
 
       await loadAccounts();
     } catch (err) {
@@ -166,7 +178,11 @@ export default function TransactionForm({ kind, submit }) {
       return;
     }
 
-    if (!amount || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+    if (
+      !amount ||
+      !Number.isFinite(Number(amount)) ||
+      Number(amount) <= 0
+    ) {
       setError("Enter an amount greater than zero.");
       return;
     }
@@ -186,36 +202,83 @@ export default function TransactionForm({ kind, submit }) {
         setError("Source and recipient accounts must be different.");
         return;
       }
+    }
 
-      // Ask for password before executing the transfer.
-      setConfirmationPassword("");
-      setShowPasswordModal(true);
+    try {
+      setBusy(true);
+
+      const hasPin = await getTransactionPinStatus();
+
+      setPin("");
+      setConfirmPin("");
+      setPinMode(hasPin ? "verify" : "setup");
+      setShowPinModal(true);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePinConfirmation = async () => {
+    setError("");
+
+    if (!/^[0-9]{4}$/.test(pin)) {
+      setError("Your transaction PIN must contain exactly 4 digits.");
       return;
     }
 
-    await executeTransaction();
-  };
+    if (pinMode === "setup") {
+      if (!/^[0-9]{4}$/.test(confirmPin)) {
+        setError("Please confirm your 4-digit transaction PIN.");
+        return;
+      }
 
-  const handlePasswordConfirmation = async () => {
-    if (!confirmationPassword.trim()) {
-      setError("Please enter your login password.");
+      if (pin !== confirmPin) {
+        setError("The PINs do not match. Please try again.");
+        return;
+      }
+
+      try {
+        setBusy(true);
+
+        await setupTransactionPin(pin, confirmPin);
+
+        // PIN has been created. Use it to authorize this transaction.
+        setPinMode("verify");
+        setConfirmPin("");
+
+        await executeTransaction(pin);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setBusy(false);
+      }
+
       return;
     }
 
-    await executeTransaction(confirmationPassword);
+    await executeTransaction(pin);
   };
 
-  const cancelPasswordConfirmation = () => {
-    setShowPasswordModal(false);
-    setConfirmationPassword("");
+  const cancelPinConfirmation = () => {
+    setShowPinModal(false);
+    setPin("");
+    setConfirmPin("");
     setError("");
   };
+
+  const transactionName = isDeposit
+    ? "deposit"
+    : isTransfer
+      ? "transfer"
+      : "withdrawal";
 
   return (
     <div className="form-layout">
       <div className="form-intro">
         <div className="section-icon">
-          {isDeposit ? "\u2193" : isTransfer ? "\u21C4" : "\u2191"}
+          {isDeposit ? "↓" : isTransfer ? "⇄" : "↑"}
         </div>
 
         <p className="eyebrow">MONEY MOVEMENT</p>
@@ -231,7 +294,7 @@ export default function TransactionForm({ kind, submit }) {
         </p>
 
         <div className="secure-note">
-          {"\uD83D\uDD12"}{" "}
+          {"🔒"}{" "}
           <span>
             Transactions are submitted securely to your bank server.
           </span>
@@ -264,7 +327,10 @@ export default function TransactionForm({ kind, submit }) {
               <select
                 className="account-select"
                 value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
+                onChange={(e) => {
+                  setAccountId(e.target.value);
+                  setResult(null);
+                }}
                 required
               >
                 <option value="">Choose your account</option>
@@ -347,14 +413,17 @@ export default function TransactionForm({ kind, submit }) {
               Amount (INR)
 
               <div className="amount-input">
-                <span>{"\u20B9"}</span>
+                <span>₹</span>
 
                 <input
                   type="number"
                   min="0.01"
                   step="0.01"
                   value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
+                  onChange={(e) => {
+                    setAmount(e.target.value);
+                    setResult(null);
+                  }}
                   placeholder="0.00"
                   required
                 />
@@ -363,7 +432,7 @@ export default function TransactionForm({ kind, submit }) {
           </>
         )}
 
-        {error && accounts.length > 0 && !showPasswordModal && (
+        {error && accounts.length > 0 && !showPinModal && (
           <Notice type="error">{error}</Notice>
         )}
 
@@ -389,14 +458,8 @@ export default function TransactionForm({ kind, submit }) {
           }
         >
           {busy
-            ? "Processing..."
-            : `Confirm ${
-                isDeposit
-                  ? "deposit"
-                  : isTransfer
-                    ? "transfer"
-                    : "withdrawal"
-              }`}
+            ? "Please wait..."
+            : `Confirm ${transactionName}`}
         </button>
 
         <p className="fine-print">
@@ -405,39 +468,70 @@ export default function TransactionForm({ kind, submit }) {
         </p>
       </form>
 
-      {showPasswordModal && (
+      {showPinModal && (
         <div className="confirmation-overlay">
           <div
             className="confirmation-modal"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="password-confirmation-title"
+            aria-labelledby="pin-confirmation-title"
           >
-            <h2 id="password-confirmation-title">
-              Confirm Your Transfer
+            <h2 id="pin-confirmation-title">
+              {pinMode === "setup"
+                ? "Create Transaction PIN"
+                : "Authorize Transaction"}
             </h2>
 
             <p>
-              You are about to transfer <strong>₹{Number(amount).toFixed(2)}</strong>.
-              Enter your login password to authorize this transaction.
+              You are about to {transactionName}{" "}
+              <strong>₹{Number(amount).toFixed(2)}</strong>.
+              {pinMode === "setup"
+                ? " Create a 4-digit PIN to secure your future transactions."
+                : " Enter your 4-digit transaction PIN to continue."}
             </p>
 
             <label className="transaction-field">
-              Login Password
+              {pinMode === "setup" ? "Create 4-digit PIN" : "Transaction PIN"}
 
               <input
                 type="password"
-                value={confirmationPassword}
+                inputMode="numeric"
+                pattern="[0-9]{4}"
+                maxLength={4}
+                value={pin}
                 onChange={(e) => {
-                  setConfirmationPassword(e.target.value);
+                  setPin(e.target.value.replace(/[^0-9]/g, "").slice(0, 4));
                   setError("");
                 }}
-                placeholder="Enter your password"
-                autoComplete="current-password"
+                placeholder="Enter 4-digit PIN"
+                autoComplete="new-password"
                 disabled={busy}
                 autoFocus
               />
             </label>
+
+            {pinMode === "setup" && (
+              <label className="transaction-field">
+                Confirm 4-digit PIN
+
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  pattern="[0-9]{4}"
+                  maxLength={4}
+                  value={confirmPin}
+                  onChange={(e) => {
+                    setConfirmPin(
+                      e.target.value.replace(/[^0-9]/g, "").slice(0, 4)
+                    );
+                    setError("");
+                  }}
+                  placeholder="Re-enter 4-digit PIN"
+                  autoComplete="new-password"
+                  disabled={busy}
+                />
+              </label>
+            )}
 
             {error && (
               <Notice type="error">{error}</Notice>
@@ -447,7 +541,7 @@ export default function TransactionForm({ kind, submit }) {
               <button
                 type="button"
                 className="secondary-button"
-                onClick={cancelPasswordConfirmation}
+                onClick={cancelPinConfirmation}
                 disabled={busy}
               >
                 Cancel
@@ -456,10 +550,18 @@ export default function TransactionForm({ kind, submit }) {
               <button
                 type="button"
                 className="primary-button"
-                onClick={handlePasswordConfirmation}
-                disabled={busy || !confirmationPassword}
+                onClick={handlePinConfirmation}
+                disabled={
+                  busy ||
+                  pin.length !== 4 ||
+                  (pinMode === "setup" && confirmPin.length !== 4)
+                }
               >
-                {busy ? "Verifying..." : "Verify & Transfer"}
+                {busy
+                  ? "Please wait..."
+                  : pinMode === "setup"
+                    ? "Create PIN & Continue"
+                    : "Verify & Continue"}
               </button>
             </div>
           </div>

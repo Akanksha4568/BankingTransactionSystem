@@ -17,6 +17,22 @@ public class AccountApplicationRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    public boolean existsPendingApplication(
+            Long customerId,
+            String accountType) {
+
+        String sql = "SELECT EXISTS ( SELECT 1 FROM account_application WHERE customer_id = ? AND account_type = ? AND status IN ('PENDING', 'UNDER_REVIEW')) ";
+
+        Boolean exists = jdbcTemplate.queryForObject(
+                sql,
+                Boolean.class,
+                customerId,
+                accountType
+        );
+
+        return Boolean.TRUE.equals(exists);
+    }
+
     public Long save(AccountApplication application) {
 
         String sql = "INSERT INTO account_application (customer_id, account_type, status) VALUES (?, ?, 'PENDING') RETURNING application_id ";

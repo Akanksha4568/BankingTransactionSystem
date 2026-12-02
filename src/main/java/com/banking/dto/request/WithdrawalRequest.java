@@ -1,3 +1,4 @@
+
 package com.banking.dto.request;
 
 import java.math.BigDecimal;
@@ -8,6 +9,7 @@ public class WithdrawalRequest {
     private Long accountId;
     private BigDecimal amount;
     private String idempotencyKey;
+    private String pin;
 
     public Long getUserId() {
         return userId;
@@ -39,5 +41,13 @@ public class WithdrawalRequest {
 
     public void setIdempotencyKey(String idempotencyKey) {
         this.idempotencyKey = idempotencyKey;
+    }
+
+    public String getPin() {
+        return pin;
+    }
+
+    public void setPin(String pin) {
+        this.pin = pin;
     }
 }

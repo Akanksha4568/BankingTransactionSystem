@@ -5,6 +5,7 @@ import com.banking.model.BankTransaction;
 import com.banking.service.transaction.DepositExecutionService;
 import com.banking.service.transaction.TransferExecutionService;
 import com.banking.service.transaction.WithdrawalExecutionService;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 
@@ -27,8 +27,11 @@ class BoundedTransactionProcessorTest {
 
     private BoundedTransactionProcessor processor;
 
+    private static final Long ACTOR_USER_ID = 3L;
+
     @BeforeEach
     void setUp() {
+
         depositService = mock(DepositExecutionService.class);
         withdrawalService = mock(WithdrawalExecutionService.class);
         transferService = mock(TransferExecutionService.class);
@@ -56,7 +59,7 @@ class BoundedTransactionProcessorTest {
                 1L,
                 new BigDecimal("500.00"),
                 "DEPOSIT-TEST",
-                1L
+                ACTOR_USER_ID
         )).thenReturn(transaction);
 
         CompletableFuture<BankTransaction> result =
@@ -64,7 +67,7 @@ class BoundedTransactionProcessorTest {
                         1L,
                         new BigDecimal("500.00"),
                         "DEPOSIT-TEST",
-                        1L
+                        ACTOR_USER_ID
                 );
 
         assertSame(transaction, result.get(5, TimeUnit.SECONDS));
@@ -73,7 +76,7 @@ class BoundedTransactionProcessorTest {
                 1L,
                 new BigDecimal("500.00"),
                 "DEPOSIT-TEST",
-                1L
+                ACTOR_USER_ID
         );
     }
 
@@ -86,7 +89,7 @@ class BoundedTransactionProcessorTest {
                 1L,
                 new BigDecimal("200.00"),
                 "WITHDRAW-TEST",
-                1L
+                ACTOR_USER_ID
         )).thenReturn(transaction);
 
         CompletableFuture<BankTransaction> result =
@@ -94,7 +97,7 @@ class BoundedTransactionProcessorTest {
                         1L,
                         new BigDecimal("200.00"),
                         "WITHDRAW-TEST",
-                        1L
+                        ACTOR_USER_ID
                 );
 
         assertSame(transaction, result.get(5, TimeUnit.SECONDS));
@@ -103,7 +106,7 @@ class BoundedTransactionProcessorTest {
                 1L,
                 new BigDecimal("200.00"),
                 "WITHDRAW-TEST",
-                1L
+                ACTOR_USER_ID
         );
     }
 
@@ -117,7 +120,7 @@ class BoundedTransactionProcessorTest {
                 2L,
                 new BigDecimal("300.00"),
                 "TRANSFER-TEST",
-                1L
+                ACTOR_USER_ID
         )).thenReturn(transaction);
 
         CompletableFuture<BankTransaction> result =
@@ -126,7 +129,7 @@ class BoundedTransactionProcessorTest {
                         2L,
                         new BigDecimal("300.00"),
                         "TRANSFER-TEST",
-                        1L
+                        ACTOR_USER_ID
                 );
 
         assertSame(transaction, result.get(5, TimeUnit.SECONDS));
@@ -136,7 +139,7 @@ class BoundedTransactionProcessorTest {
                 2L,
                 new BigDecimal("300.00"),
                 "TRANSFER-TEST",
-                1L
+                ACTOR_USER_ID
         );
     }
 
@@ -165,6 +168,7 @@ class BoundedTransactionProcessorTest {
                 anyString(),
                 anyLong()
         )).thenAnswer(invocation -> {
+
             taskStarted.countDown();
 
             if (!releaseTask.await(5, TimeUnit.SECONDS)) {
@@ -175,12 +179,13 @@ class BoundedTransactionProcessorTest {
         });
 
         try {
+
             CompletableFuture<BankTransaction> firstTask =
                     processor.submitDeposit(
                             1L,
                             new BigDecimal("100.00"),
                             "TASK-1",
-                            1L
+                            ACTOR_USER_ID
                     );
 
             assertTrue(
@@ -193,7 +198,7 @@ class BoundedTransactionProcessorTest {
                             1L,
                             new BigDecimal("100.00"),
                             "TASK-2",
-                            1L
+                            ACTOR_USER_ID
                     );
 
             assertEquals(1, processor.getQueueSize());
@@ -204,7 +209,7 @@ class BoundedTransactionProcessorTest {
                             1L,
                             new BigDecimal("100.00"),
                             "TASK-3",
-                            1L
+                            ACTOR_USER_ID
                     )
             );
 

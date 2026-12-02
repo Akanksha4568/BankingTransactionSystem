@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Landmark, ShieldCheck } from "lucide-react";
 
@@ -17,7 +17,18 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const registrationMessage = location.state?.message;
+  const [registrationMessage, setRegistrationMessage] = useState(
+    location.state?.message || ""
+  );
+
+  useEffect(() => {
+    if (location.state?.message) {
+      navigate(location.pathname, {
+        replace: true,
+        state: null,
+      });
+    }
+  }, [location, navigate]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -33,13 +44,15 @@ export default function Login() {
         );
       }
 
-      signIn(data);
+     signIn(data);
 
-      if (data.role === "ADMIN") {
-        navigate("/admin", { replace: true });
-      } else {
-        navigate("/", { replace: true });
-      }
+     if (data.mustChangePassword === true) {
+       navigate("/change-temporary-password", { replace: true });
+     } else if (data.role === "ADMIN") {
+       navigate("/admin", { replace: true });
+     } else {
+       navigate("/", { replace: true });
+     }
 
     } catch (err) {
       setError(getErrorMessage(err));

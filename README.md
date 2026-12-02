@@ -1,6 +1,9 @@
 ﻿# gmail app password
 # ipby bpvp itnw fomk
 
+# smtp connectivity
+# Test-NetConnection smtp.gmail.com -Port 587
+
 # Multi-Threaded Banking Transaction Processing System
 
 A full-stack banking transaction processing application built with Java, Spring Boot, PostgreSQL, and React. It demonstrates secure account management, concurrent transaction processing, transaction consistency, idempotency, audit logging, and performance benchmarking.

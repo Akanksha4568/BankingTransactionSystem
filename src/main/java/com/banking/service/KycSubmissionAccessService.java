@@ -10,6 +10,7 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Optional;
+import com.banking.model.KycSubmissionAccessDetails;
 
 @Service
 public class KycSubmissionAccessService {
@@ -22,7 +23,7 @@ public class KycSubmissionAccessService {
         this.accessRepository = accessRepository;
     }
 
-    public String createAccessToken(Long customerId) {
+    public String createAccessToken(Long customerId, String accountType){
 
         byte[] randomBytes = new byte[32];
         secureRandom.nextBytes(randomBytes);
@@ -36,13 +37,14 @@ public class KycSubmissionAccessService {
         accessRepository.save(
                 customerId,
                 tokenHash,
-                LocalDateTime.now().plusHours(24)
+                LocalDateTime.now().plusHours(24),
+                accountType
         );
 
         return token;
     }
 
-    public Long consumeAccessToken(String token) {
+    public KycSubmissionAccessDetails consumeAccessToken(String token) {
 
         if (token == null || token.trim().isEmpty()) {
             throw new IllegalArgumentException(
@@ -52,16 +54,10 @@ public class KycSubmissionAccessService {
 
         String tokenHash = hashToken(token);
 
-        Optional<Long> customerId =
-                accessRepository.consumeToken(tokenHash);
-
-        if (!customerId.isPresent()) {
-            throw new IllegalArgumentException(
-                    "KYC access token is invalid, expired, or already used."
-            );
-        }
-
-        return customerId.get();
+        return accessRepository.consumeTokenAndGetDetails(tokenHash)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "KYC access token is invalid, expired, or already used."
+                ));
     }
 
     private String hashToken(String token) {

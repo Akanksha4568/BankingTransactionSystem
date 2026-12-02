@@ -18,6 +18,8 @@ import org.springframework.http.ResponseEntity;
 
 import java.util.HashMap;
 import java.util.Map;
+import com.banking.dto.request.ChangeTemporaryPasswordRequest;
+import org.springframework.security.core.Authentication;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -62,9 +64,11 @@ public class AuthController {
                 request.getOtp()
         );
 
-        response.put("message",
-                "Email verified successfully. Your account application has been submitted for admin review. Please complete your KYC.");
-        response.put("status", "PENDING");
+        response.put(
+                "message",
+                "Email verified successfully. Please complete your KYC to submit your account application."
+        );
+        response.put("status", "KYC_PENDING");
 
         return response;
     }
@@ -90,6 +94,29 @@ public class AuthController {
         response.put("message",
                 "Password set successfully. You can now log in.");
         response.put("status", "ACCOUNT_ACTIVATED");
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/change-temporary-password")
+    public ResponseEntity<?> changeTemporaryPassword(
+            @Valid @RequestBody ChangeTemporaryPasswordRequest request,
+            Authentication authentication) {
+
+        authService.changeTemporaryPassword(
+                authentication.getName(),
+                request.getNewPassword(),
+                request.getConfirmPassword()
+        );
+
+        Map<String, String> response = new HashMap<>();
+
+        response.put(
+                "message",
+                "Password changed successfully. Please log in again using your new password."
+        );
+
+        response.put("status", "PASSWORD_CHANGED");
 
         return ResponseEntity.ok(response);
     }
