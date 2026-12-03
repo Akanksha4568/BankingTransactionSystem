@@ -68,16 +68,11 @@ public class DepositExecutionService {
             return transaction;
 
         } catch (RuntimeException exception) {
+
             long durationMs =
                     (System.nanoTime() - startTime) / 1_000_000;
 
-            logger.error(
-                    "event=transaction_failed operation=DEPOSIT accountId={} result=FAILED thread={} durationMs={} errorCategory={}",
-                    accountId,
-                    Thread.currentThread().getName(),
-                    durationMs,
-                    exception.getClass().getSimpleName()
-            );
+            Long failedTransactionId = null;
 
             boolean validRequest =
                     accountId != null
@@ -110,12 +105,27 @@ public class DepositExecutionService {
                         failureProcessor.recordFailure(
                                 failedTransaction, actorUserId, exception
                         );
+
+                        failedTransactionId = transactionRepository
+                                .findByIdempotencyKey(idempotencyKey)
+                                .map(BankTransaction::getTransactionId)
+                                .orElse(null);
                     }
 
                 } catch (RuntimeException recordingException) {
                     exception.addSuppressed(recordingException);
                 }
             }
+
+            logger.error(
+                    "event=transaction_failed transactionId={} operation=DEPOSIT accountId={} result=FAILED thread={} durationMs={} errorCategory={}",
+                    failedTransactionId,
+                    accountId,
+                    Thread.currentThread().getName(),
+                    durationMs,
+                    exception.getClass().getSimpleName(),
+                    exception
+            );
 
             throw exception;
         }

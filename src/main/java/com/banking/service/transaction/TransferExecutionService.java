@@ -76,14 +76,8 @@ public class TransferExecutionService {
             long durationMs =
                     (System.nanoTime() - startTime) / 1_000_000;
 
-            logger.error(
-                    "event=transaction_failed operation=TRANSFER fromAccountId={} toAccountId={} result=FAILED thread={} durationMs={} errorCategory={}",
-                    fromAccountId,
-                    toAccountId,
-                    Thread.currentThread().getName(),
-                    durationMs,
-                    exception.getClass().getSimpleName()
-            );
+            Long failedTransactionId = null;
+
             boolean validRequest =
                     fromAccountId != null
                             && toAccountId != null
@@ -127,12 +121,28 @@ public class TransferExecutionService {
                                 actorUserId,
                                 exception
                         );
+
+                        failedTransactionId = transactionRepository
+                                .findByIdempotencyKey(idempotencyKey)
+                                .map(BankTransaction::getTransactionId)
+                                .orElse(null);
                     }
 
                 } catch (RuntimeException recordingException) {
                     exception.addSuppressed(recordingException);
                 }
             }
+
+            logger.error(
+                    "event=transaction_failed transactionId={} operation=TRANSFER fromAccountId={} toAccountId={} result=FAILED thread={} durationMs={} errorCategory={}",
+                    failedTransactionId,
+                    fromAccountId,
+                    toAccountId,
+                    Thread.currentThread().getName(),
+                    durationMs,
+                    exception.getClass().getSimpleName(),
+                    exception
+            );
 
             throw exception;
         }

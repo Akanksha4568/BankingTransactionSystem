@@ -65,16 +65,11 @@ public class WithdrawalExecutionService {
             return transaction;
 
         } catch (RuntimeException exception) {
+
             long durationMs =
                     (System.nanoTime() - startTime) / 1_000_000;
 
-            logger.error(
-                    "event=transaction_failed operation=WITHDRAWAL accountId={} result=FAILED thread={} durationMs={} errorCategory={}",
-                    accountId,
-                    Thread.currentThread().getName(),
-                    durationMs,
-                    exception.getClass().getSimpleName()
-            );
+            Long failedTransactionId = null;
 
             boolean validRequest =
                     accountId != null
@@ -107,12 +102,27 @@ public class WithdrawalExecutionService {
                         failureProcessor.recordFailure(
                                 failedTransaction, actorUserId, exception
                         );
+
+                        failedTransactionId = transactionRepository
+                                .findByIdempotencyKey(idempotencyKey)
+                                .map(BankTransaction::getTransactionId)
+                                .orElse(null);
                     }
 
                 } catch (RuntimeException recordingException) {
                     exception.addSuppressed(recordingException);
                 }
             }
+
+            logger.error(
+                    "event=transaction_failed transactionId={} operation=WITHDRAWAL accountId={} result=FAILED thread={} durationMs={} errorCategory={}",
+                    failedTransactionId,
+                    accountId,
+                    Thread.currentThread().getName(),
+                    durationMs,
+                    exception.getClass().getSimpleName(),
+                    exception
+            );
 
             throw exception;
         }
