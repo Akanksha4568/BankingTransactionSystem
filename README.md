@@ -1,29 +1,28 @@
-﻿# gmail app password
-# ipby bpvp itnw fomk
+﻿# Multi-Threaded Banking Transaction Processing System
 
-# smtp connectivity
-# Test-NetConnection smtp.gmail.com -Port 587
-
-# Multi-Threaded Banking Transaction Processing System
-
-A full-stack banking transaction processing application built with Java, Spring Boot, PostgreSQL, and React. It demonstrates secure account management, concurrent transaction processing, transaction consistency, idempotency, audit logging, and performance benchmarking.
+A full-stack banking transaction processing application built with Java, Spring Boot, PostgreSQL, and React. The project demonstrates secure customer onboarding, account application and approval, concurrent transaction processing, transaction consistency, idempotency, audit logging, and database-backed performance benchmarking.
 
 ## Features
 
-- User registration and JWT-based authentication.
-- Customer profile and bank account creation.
-- Savings and current account support.
-- Deposit, withdrawal, and account-to-account transfer.
-- Account ownership validation and recipient lookup.
-- Paginated transaction history with transaction type and status filters.
-- Role-based admin dashboard and statistics.
-- Bounded multithreaded transaction processing.
-- Database transaction management and account-level locking.
-- Idempotency keys to prevent duplicate financial processing.
-- Transaction audit records and failed transaction tracking.
-- Structured application logging.
-- SQL reports and query execution plan analysis.
-- Automated tests and a 50,000-transaction performance benchmark.
+- Email OTP-based registration and verification
+- Password setup and JWT-based authentication
+- Customer profile and KYC submission
+- Identity and address document upload
+- Admin KYC review and verification
+- Savings and current account applications
+- Admin account application approval and rejection
+- Transaction PIN setup and verification
+- Deposit, withdrawal, and account-to-account transfer
+- Account ownership validation and recipient lookup
+- Paginated transaction history with filters
+- Admin dashboard, statistics, and reports
+- Bounded multithreaded transaction processing
+- Database transactions and account-level locking
+- Idempotency keys to prevent duplicate financial processing
+- Transaction audit records and failed transaction tracking
+- Structured transaction logging
+- SQL reports and query execution plan analysis
+- Automated tests and a 50,000-transaction performance benchmark
 
 ## Technology Stack
 
@@ -53,16 +52,17 @@ A full-stack banking transaction processing application built with Java, Spring 
 
 The application follows a layered backend architecture:
 
-- **Controllers:** REST API endpoints for authentication, accounts, transactions, and administration.
-- **Services:** Business logic for authentication, account management, transaction execution, history, and auditing.
-- **Repositories:** Database access using JDBC.
-- **Models:** Entities, request objects, and response objects.
-- **Security:** JWT authentication, password hashing, and role-based authorization.
-- **Frontend:** React-based user and admin interfaces.
+- **Controllers:** REST endpoints for authentication, KYC, accounts, transactions, and administration.
+- **Services:** Business logic for registration, password setup, KYC, account applications, transaction execution, history, and auditing.
+- **Repositories:** Database access using JDBC and JdbcTemplate.
+- **Models:** Application data models.
+- **DTOs:** Request and response objects.
+- **Security:** JWT authentication, BCrypt password hashing, and role-based authorization.
+- **Frontend:** React-based customer and admin interfaces.
 
-Transaction processing uses a bounded thread pool backed by a fixed-size `ThreadPoolExecutor` and an `ArrayBlockingQueue`. Database transactions and account locking protect balance updates from concurrent modification.
+Transaction processing uses a bounded `ThreadPoolExecutor` backed by an `ArrayBlockingQueue`. Database transactions and row-level locking protect account balance updates from concurrent modification.
 
-Transfers lock accounts in a deterministic account-ID order to reduce deadlock risk.
+Transfers lock accounts in deterministic account-ID order to reduce deadlock risk.
 
 ## Project Structure
 
@@ -70,9 +70,11 @@ Transfers lock accounts in a deterministic account-ID order to reduce deadlock r
 banking-transaction-system/
 ├── database/
 │   ├── schema.sql
+│   ├── schema_actual.sql
 │   ├── seed.sql
 │   ├── reports.sql
-│   └── explain.sql
+│   ├── explain.sql
+│   └── Northstar_Bank_Actual_ERD.png
 ├── docs/
 │   └── performance-analysis.md
 ├── frontend/
@@ -111,15 +113,17 @@ The commands below use Windows PowerShell.
 CREATE DATABASE banking_transaction_db;
 ```
 
-3. From the project root, apply the schema:
+3. From the project root, apply the verified database schema:
 
 ```powershell
-psql -U postgres -d banking_transaction_db -f database/schema.sql
+psql -U postgres -d banking_transaction_db -f database/schema_actual.sql
 ```
 
-The schema script creates the application's tables, constraints, and indexes.
+`database/schema_actual.sql` is the schema export from the project's verified PostgreSQL database. It includes the actual tables, primary keys, foreign keys, unique constraints, check constraints, and indexes.
 
-**Important:** `database/schema.sql` is intended for a fresh database. Do not execute it against an existing database containing application data.
+`database/schema.sql` is an earlier schema script and may not reflect the latest database structure. Use `schema_actual.sql` for the current database setup.
+
+**Important:** Apply the schema only to a fresh database. Do not execute it against an existing database containing application data.
 
 ### Sample Data
 
@@ -127,37 +131,48 @@ The schema script creates the application's tables, constraints, and indexes.
 
 The seed script includes a placeholder BCrypt password hash:
 
-`REPLACE_WITH_BCRYPT_HASH`
+```text
+REPLACE_WITH_BCRYPT_HASH
+```
 
-Replace this placeholder with a valid BCrypt hash before using the seeded account for login. Review the script before running it. Do not execute it against a database that already contains application data.
+Replace this placeholder with a valid BCrypt hash before using the seeded account for login. Review the script before running it.
+
+Do not execute the seed script against a database that already contains application data.
 
 ## Backend Configuration
 
-The backend reads database and JWT secrets from environment variables.
+The backend configuration is located in:
 
-The relevant configuration is in `src/main/resources/application.properties`.
+`src/main/resources/application.properties`
+
+The application uses environment variables for sensitive configuration.
 
 Required variables:
 
-- `DB_PASSWORD`: PostgreSQL password.
-- `JWT_SECRET`: Base64-encoded JWT signing secret.
+- `DB_PASSWORD`: PostgreSQL password
+- `JWT_SECRET`: Base64-encoded JWT signing secret
 
 In PowerShell, set these variables in the terminal used to run the backend:
 
 ```powershell
 $env:DB_PASSWORD = "YOUR_POSTGRES_PASSWORD"
+
 $env:JWT_SECRET = [Convert]::ToBase64String(
     [Security.Cryptography.RandomNumberGenerator]::GetBytes(64)
 )
 ```
 
-Use your own PostgreSQL password. Generate a fresh JWT secret for your environment and keep it private. The generated JWT secret must remain the same while the application is running and across restarts if existing tokens are expected to remain valid.
+Use your own PostgreSQL password. Generate a fresh JWT secret for your environment and keep it private.
+
+The JWT secret must remain stable across application restarts if existing tokens are expected to remain valid.
+
+The application also uses SMTP configuration for email OTPs and notifications. Configure the mail username and password through environment variables or your local application configuration. Never commit actual email credentials or app passwords.
 
 Do not commit passwords, JWT secrets, or other credentials to version control.
 
 ### Run the Backend
 
-From the project root:
+From the project root, run the tests:
 
 ```powershell
 mvn clean test
@@ -173,7 +188,7 @@ The backend runs at:
 
 `http://localhost:8080`
 
-Keep the environment variables set in the terminal where the backend is started.
+Keep the required environment variables set in the terminal where the backend is started.
 
 ## Frontend Setup
 
@@ -186,7 +201,7 @@ npm install
 npm run dev
 ```
 
-The frontend environment file contains:
+The frontend environment file should contain:
 
 ```properties
 VITE_API_BASE_URL=http://localhost:8080
@@ -196,7 +211,23 @@ The frontend runs using Vite, normally at:
 
 `http://localhost:5173`
 
-The API client automatically attaches the stored JWT using the `Authorization: Bearer <token>` header.
+The API client attaches the stored JWT using the `Authorization: Bearer <token>` header for authenticated requests.
+
+## Customer Registration and Account Workflow
+
+The customer onboarding process follows these steps:
+
+1. **Register:** The customer submits username, email, full name, phone, address, and account type.
+2. **Email verification:** A registration OTP is sent to the customer's email. The OTP expires after five minutes and has a limited number of attempts.
+3. **Password setup:** After email verification, a separate password setup OTP is sent. The customer sets a permanent login password.
+4. **KYC submission:** The customer provides KYC details and uploads identity and address documents using the KYC access token.
+5. **Login:** The customer logs in using the registered username and password and receives a JWT.
+6. **Transaction PIN:** The customer sets a four-digit transaction PIN.
+7. **Account application:** The customer submits a savings or current account application.
+8. **Admin review:** An administrator verifies the KYC details and approves or rejects the account application.
+9. **Account approval:** After approval, the account is created and the customer receives an email notification.
+
+The password chosen during registration is retained when the first account is approved.
 
 ## REST API Reference
 
@@ -207,18 +238,23 @@ All endpoints use the `/api` prefix.
 | Method | Endpoint | Access |
 |---|---|---|
 | POST | `/api/auth/register` | Public |
+| POST | `/api/auth/verify-otp` | Public |
+| POST | `/api/auth/setup-password` | Public |
 | POST | `/api/auth/login` | Public |
+| POST | `/api/auth/change-temporary-password` | Authenticated |
 
-Registration request:
+Registration does not require a password. The password is created after email verification.
+
+Registration request example:
 
 ```json
 {
   "username": "example_user",
   "email": "user@example.com",
-  "password": "YourPassword123",
   "fullName": "Example User",
   "phone": "9876543210",
-  "address": "Example Address"
+  "address": "Example Address",
+  "accountType": "SAVINGS"
 }
 ```
 
@@ -231,39 +267,59 @@ Login request:
 }
 ```
 
-A successful login returns the user ID, username, role, and JWT token.
+A successful login returns the user information and JWT token.
 
-### Account Management
-
-All account endpoints require authentication.
+### KYC
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| POST | `/api/accounts/create` | Create an account |
-| GET | `/api/accounts/my-accounts` | Get the authenticated user's accounts |
-| POST | `/api/accounts/recipient-lookup` | Look up a transfer recipient by phone |
+| POST | `/api/kyc/submit` | Submit KYC details and documents |
 
-Create account request:
+The KYC submission endpoint uses the `X-KYC-Token` header.
+
+The request is multipart form data and includes:
+
+- `kycDetails`
+- `identityDocument`
+- `addressDocument`
+
+The customer uploads identity and address proof documents supported by the application.
+
+### Account Management
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/accounts/apply` | Submit an account application |
+| GET | `/api/accounts/my-accounts` | Retrieve the authenticated user's accounts |
+| POST | `/api/accounts/recipient-lookup` | Look up a recipient by phone |
+| GET | `/api/applications/my-applications` | View the customer's submitted applications |
+
+Account application request example:
 
 ```json
 {
-  "accountType": "SAVINGS"
+  "accountType": "SAVINGS",
+  "pin": "1234",
+  "fullName": "Example User",
+  "phone": "9876543210",
+  "address": "Example Address"
 }
 ```
 
 Supported account types are `SAVINGS` and `CURRENT`.
 
-Recipient lookup request:
+The application verifies the customer's transaction PIN and checks that the submitted profile details match the stored customer information.
 
-```json
-{
-  "phone": "9876543210"
-}
-```
+### Transaction PIN
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/transactions/pin/setup` | Set the transaction PIN |
+| GET | `/api/transactions/pin/status` | Check whether a PIN is configured |
+
+The transaction PIN is required for financial transactions and account applications.
 
 ### Transactions
-
-All transaction endpoints require authentication.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -272,37 +328,7 @@ All transaction endpoints require authentication.
 | POST | `/api/transactions/transfer` | Transfer money |
 | GET | `/api/transactions/history` | Retrieve transaction history |
 
-Deposit request:
-
-```json
-{
-  "accountId": 1,
-  "amount": 500.00,
-  "idempotencyKey": "deposit-request-001"
-}
-```
-
-Withdrawal request:
-
-```json
-{
-  "accountId": 1,
-  "amount": 200.00,
-  "idempotencyKey": "withdraw-request-001"
-}
-```
-
-Transfer request:
-
-```json
-{
-  "fromAccountId": 1,
-  "toAccountId": 2,
-  "amount": 100.00,
-  "idempotencyKey": "transfer-request-001",
-  "confirmationPassword": "YourPassword123"
-}
-```
+Transaction requests include the relevant account details, amount, idempotency key, and transaction PIN.
 
 Use a unique idempotency key for each new transaction request. Reusing a key prevents the same transaction from being financially processed twice.
 
@@ -314,7 +340,7 @@ Transaction history example:
 GET /api/transactions/history?accountId=1&page=0&size=10
 ```
 
-Optional filters:
+Optional filters include:
 
 - `transactionType`
 - `status`
@@ -329,12 +355,25 @@ These endpoints require the `ADMIN` role.
 |---|---|---|
 | GET | `/api/admin/accounts` | View all accounts |
 | GET | `/api/admin/customers` | View all customers |
-| GET | `/api/admin/failed-transactions` | View failed transactions |
 | GET | `/api/admin/transactions` | View all transactions |
+| GET | `/api/admin/failed-transactions` | View failed transactions |
 | GET | `/api/admin/audit-logs` | View transaction audit records |
 | GET | `/api/admin/statistics` | View dashboard statistics |
+| GET | `/api/admin/applications` | View all account applications |
+| GET | `/api/admin/applications/pending` | View pending account applications |
+| POST | `/api/admin/applications/{applicationId}/approve` | Approve an application |
+| POST | `/api/admin/applications/{applicationId}/reject` | Reject an application |
+| GET | `/api/admin/kyc/pending` | View pending KYC submissions |
+| POST | `/api/admin/kyc/{kycId}/verify` | Verify KYC |
+| POST | `/api/admin/kyc/{kycId}/reject` | Reject KYC |
+| GET | `/api/admin/kyc/{kycId}/documents/{documentType}` | View a submitted KYC document |
+| GET | `/api/admin/reports/top-accounts` | Top accounts report |
+| GET | `/api/admin/reports/failed-by-reason` | Failed transactions by reason |
+| GET | `/api/admin/reports/daily-amount-by-type` | Daily transaction report |
+| GET | `/api/admin/reports/accounts-over-threshold` | Accounts exceeding a transaction threshold |
+| GET | `/api/admin/reports/customers/{customerId}/transactions` | Customer transaction history report |
 
-The statistics endpoint provides customer, account, and transaction counts, successful and failed transaction counts, and total account balance.
+The admin interface also supports KYC verification or rejection, account application approval or rejection, and access to submitted KYC documents.
 
 ### Authentication Header
 
@@ -344,19 +383,19 @@ For protected endpoints, send:
 Authorization: Bearer <JWT_TOKEN>
 ```
 
-Registration and login are public. All other APIs require authentication, and `/api/admin/**` additionally requires the `ADMIN` role.
+Registration, OTP verification, password setup, and login are public. Protected customer APIs require authentication, and admin APIs require the `ADMIN` role.
 
 ## Concurrency and Transaction Integrity
 
 The transaction processing implementation includes:
 
-- A bounded thread pool with configurable worker count and queue capacity.
-- Database transaction boundaries for transaction execution.
-- Account row locking to protect concurrent balance updates.
-- Consistent account locking order during transfers.
-- Balance validation to prevent overdrafts.
-- Idempotency key handling and database uniqueness constraints.
-- Separate failure processing and transaction audit records.
+- A bounded thread pool with configurable worker count and queue capacity
+- Database transaction boundaries for transaction execution
+- PostgreSQL row-level locking using `SELECT ... FOR UPDATE`
+- Consistent account locking order during transfers
+- Balance validation to prevent overdrafts
+- Idempotency key handling and database uniqueness constraints
+- Separate failure processing and transaction audit records
 
 Default configuration:
 
@@ -367,24 +406,28 @@ banking.transaction-pool.queue-capacity=1000
 
 These values can be overridden through application configuration or JVM system properties.
 
-## Database Scripts
+## Database Scripts and ERD
 
 The `database/` directory contains:
 
 | File | Description |
 |---|---|
-| `schema.sql` | Database tables, keys, constraints, and indexes |
+| `schema_actual.sql` | Verified database schema export |
+| `schema.sql` | Earlier schema script |
 | `seed.sql` | Sample data for a fresh database |
-| `reports.sql` | Five analytical SQL reports |
-| `explain.sql` | EXPLAIN ANALYZE queries for important database operations |
+| `reports.sql` | Analytical SQL reports |
+| `explain.sql` | EXPLAIN ANALYZE queries |
+| `Northstar_Bank_Actual_ERD.png` | Actual database ERD |
+
+The actual database contains 11 tables covering users, customers, accounts, account applications, KYC, transactions, transaction failures, registration verification, password setup, and transaction auditing.
 
 The analytical reports cover:
 
-1. Top 10 accounts by transaction volume.
-2. Failed transactions grouped by reason.
-3. Daily transaction amounts by transaction type.
-4. Accounts with more than a specified number of transactions.
-5. Complete transaction history for a customer.
+1. Top accounts by transaction volume
+2. Failed transactions grouped by reason
+3. Daily transaction amounts by transaction type
+4. Accounts exceeding a transaction threshold
+5. Customer transaction history
 
 The execution-plan script uses `EXPLAIN (ANALYZE, BUFFERS)` to inspect query execution.
 
@@ -400,13 +443,12 @@ logs/banking-transaction-system.log
 
 Transaction logs include relevant details such as:
 
-- Timestamp and log level.
-- Transaction ID when available.
-- Account ID.
-- Operation and result.
-- Processing thread.
-- Execution duration.
-- Failure category when applicable.
+- Transaction ID when available
+- Account ID or source and destination account IDs
+- Operation and result
+- Processing thread
+- Execution duration
+- Failure category
 
 Sensitive credentials and passwords should not be logged. Log files are excluded from Git.
 
@@ -415,48 +457,52 @@ Sensitive credentials and passwords should not be logged. Log files are excluded
 Run the backend test suite:
 
 ```powershell
-mvn test
+mvn clean test
 ```
 
-The tests cover transaction services, validation, execution, and concurrent processing.
+The tests cover transaction services, validation, execution, idempotency, concurrency, and rollback behavior.
 
-The project also includes a database-backed load benchmark that submits 50,000 deposit transactions and checks transaction records, audit records, and final account balances.
+The project includes a database-backed load benchmark that submits 50,000 deposit transactions and verifies transaction records, audit records, and final account balances.
 
 ## Performance Benchmark
 
 The benchmark processes 50,000 real database-backed transactions using different worker-thread configurations.
 
-| Worker threads | Execution time | Throughput |
-|---:|---:|---:|
-| 1 | 125.71 seconds | 397.74 TPS |
-| 5 | 42.73 seconds | 1,170.18 TPS |
-| 10 | 46.13 seconds | 1,083.84 TPS |
-| 20 | 60.82 seconds | 822.12 TPS |
+| Worker threads | Successful transactions | Failed | Execution time | Throughput |
+|---:|---:|---:|---:|---:|
+| 1 | 50,000 | 0 | 85.16 seconds | 587.16 TPS |
+| 5 | 50,000 | 0 | 125.71 seconds | 397.74 TPS |
+| 10 | 50,000 | 0 | 42.73 seconds | 1,170.18 TPS |
+| 20 | 50,000 | 0 | 60.82 seconds | 822.12 TPS |
 
-All four recorded runs completed with:
+A repeat run with 10 workers completed in 46.13 seconds at 1,083.84 TPS.
 
-- 50,000 submitted transactions.
-- 50,000 successful transactions.
-- 0 failed transactions.
-- 50,000 database transaction records.
-- 50,000 successful transaction records.
-- 50,000 audit records.
-- Verified final balances across 10 benchmark accounts.
+Each recorded run verified:
 
-Five worker threads produced the highest throughput in these measurements. Increasing the worker count beyond five did not improve performance in this test environment.
+- 50,000 submitted transactions
+- 50,000 successful transactions
+- 0 failed transactions
+- 50,000 database transaction records
+- 50,000 successful transaction records
+- 50,000 audit records
+- Correct final balances across 10 benchmark accounts
 
-These results are environment-specific measurements, not production capacity guarantees. The benchmark uses a deposit-only workload over ten accounts, and each worker configuration was measured once. See [`docs/performance-analysis.md`](docs/performance-analysis.md) for methodology, observations, and limitations.
+The highest throughput in the first comparison was measured with 10 worker threads. Increasing the worker count to 20 did not improve throughput in this test environment.
+
+These results are environment-specific measurements, not production capacity guarantees. The benchmark uses a deposit-only workload over ten accounts, and individual worker configurations may vary between runs.
+
+See `docs/performance-analysis.md` for benchmark methodology, observations, and limitations.
 
 ## Important Notes
 
 - This is an educational banking transaction processing project, not a production banking platform.
 - Transactions are simulated within the application; no real bank, ATM, or payment network is integrated.
-- Keep database credentials and JWT signing secrets outside source control.
-- Use a fresh database when applying the provided schema and seed scripts.
+- Keep database credentials, SMTP credentials, and JWT signing secrets outside source control.
+- Use a fresh database when applying the schema and seed scripts.
 - Benchmark results depend on the local machine and database configuration.
 
 ## Repository
 
 Source code and project history:
 
-[BankingTransactionSystem on GitHub](https://github.com/Akanksha4568/BankingTransactionSystem.git)
+[BankingTransactionSystem on GitHub](https://github.com/Akanksha4568/BankingTransactionSystem)
