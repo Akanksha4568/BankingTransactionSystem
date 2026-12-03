@@ -12,13 +12,17 @@ import com.banking.repository.AccountRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Component
@@ -33,17 +37,23 @@ public class TestDataGenerator implements CommandLineRunner {
     private final AppUserRepository appUserRepository;
     private final CustomerRepository customerRepository;
     private final AccountRepository accountRepository;
+    private final SyntheticKycDocumentGenerator documentGenerator;
+    private final JdbcTemplate jdbcTemplate;
 
     public TestDataGenerator(
             PasswordEncoder passwordEncoder,
             AppUserRepository appUserRepository,
             CustomerRepository customerRepository,
-            AccountRepository accountRepository) {
+            AccountRepository accountRepository,
+            SyntheticKycDocumentGenerator documentGenerator,
+            JdbcTemplate jdbcTemplate) {
 
         this.passwordEncoder = passwordEncoder;
         this.appUserRepository = appUserRepository;
         this.customerRepository = customerRepository;
         this.accountRepository = accountRepository;
+        this.documentGenerator = documentGenerator;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
@@ -90,16 +100,13 @@ public class TestDataGenerator implements CommandLineRunner {
 
                 user.setUsername(testUser.username);
                 user.setEmail(testUser.email());
-
                 user.setPasswordHash(
                         passwordEncoder.encode(testUser.password)
                 );
-
                 user.setRole("USER");
                 user.setActive(true);
 
                 userId = appUserRepository.save(user);
-
                 createdUsers++;
             }
 
@@ -121,12 +128,13 @@ public class TestDataGenerator implements CommandLineRunner {
                 customer.setAddress(testUser.address());
 
                 customerRepository.save(customer);
-
                 createdCustomers++;
             }
         }
 
         int createdAccounts = seedAccounts();
+        int createdKycRecords = seedKycRecords();
+        int createdTransactions = seedTransactions();
 
         System.out.println("--------------------------------------");
         System.out.println("TEST DATA GENERATION SUMMARY");
@@ -134,9 +142,15 @@ public class TestDataGenerator implements CommandLineRunner {
         System.out.println("New test users: " + createdUsers);
         System.out.println("New customer profiles: " + createdCustomers);
         System.out.println("New test accounts: " + createdAccounts);
+        System.out.println("New KYC records: " + createdKycRecords);
+        System.out.println("New transactions: " + createdTransactions);
         System.out.println("Existing matching records were reused.");
         System.out.println("--------------------------------------");
     }
+
+    // --------------------------------------------------
+    // ACCOUNT GENERATION
+    // --------------------------------------------------
 
     private int seedAccounts() {
 
@@ -211,13 +225,596 @@ public class TestDataGenerator implements CommandLineRunner {
                 }
 
                 accountRepository.save(account);
-
                 createdAccounts++;
             }
         }
 
         return createdAccounts;
     }
+
+    // --------------------------------------------------
+    // KYC GENERATION
+    // --------------------------------------------------
+
+    private int seedKycRecords() {
+
+        int createdRecords = 0;
+
+        List<TestUser> users = getTestUsers();
+
+        String[] occupations = {
+                "Software Engineer", "Teacher",
+                "Business Owner", "Doctor",
+                "Accountant", "Designer",
+                "Student", "Manager"
+        };
+
+        String[] cities = {
+                "Rajpura", "Chandigarh", "Patiala", "Ludhiana",
+                "Delhi", "Jaipur", "Mumbai", "Pune"
+        };
+
+        String[] states = {
+                "Punjab", "Punjab", "Punjab", "Punjab",
+                "Delhi", "Rajasthan", "Maharashtra", "Maharashtra"
+        };
+
+        String[] documentTypes = {
+                "PAN_CARD", "PASSPORT",
+                "VOTER_ID", "DRIVING_LICENSE"
+        };
+
+        for (int i = 0; i < users.size(); i++) {
+
+            TestUser testUser = users.get(i);
+
+            Optional<AppUser> appUser =
+                    appUserRepository.findByUsername(testUser.username);
+
+            if (!appUser.isPresent()) {
+                continue;
+            }
+
+            Optional<Customer> customer =
+                    customerRepository.findByUserId(
+                            appUser.get().getUserId()
+                    );
+
+            if (!customer.isPresent()) {
+                continue;
+            }
+
+            Long customerId = customer.get().getCustomerId();
+
+            Integer existingCount = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM customer_kyc WHERE customer_id = ?",
+                    Integer.class,
+                    customerId
+            );
+
+            if (existingCount != null && existingCount > 0) {
+                continue;
+            }
+
+            LocalDate dateOfBirth = LocalDate.of(
+                    1985 + (i % 18),
+                    1 + (i % 12),
+                    5 + (i % 20)
+            );
+
+            String occupation = occupations[i % occupations.length];
+            String city = cities[i % cities.length];
+            String state = states[i % states.length];
+
+            String pinCode = String.format(
+                    "%06d",
+                    140001 + (i * 37)
+            );
+
+            String documentType =
+                    documentTypes[i % documentTypes.length];
+
+            String documentNumber = String.format(
+                    "SAMPLE-%s-%04d",
+                    documentType,
+                    i + 1
+            );
+
+            String kycStatus;
+
+            if (i < 8 || i >= 16) {
+                kycStatus = "VERIFIED";
+            } else if (i < 12) {
+                kycStatus = "PENDING";
+            } else {
+                kycStatus = "REJECTED";
+            }
+
+            String adminRemarks = null;
+            Long verifiedBy = null;
+            LocalDateTime verifiedAt = null;
+
+            if ("VERIFIED".equals(kycStatus)) {
+                adminRemarks =
+                        "Synthetic KYC record approved for testing.";
+                verifiedBy = getTestAdminId();
+                verifiedAt = LocalDateTime.now().minusDays(5 + i);
+            }
+
+            if ("REJECTED".equals(kycStatus)) {
+                adminRemarks =
+                        "Synthetic KYC record rejected for testing.";
+                verifiedBy = getTestAdminId();
+                verifiedAt = LocalDateTime.now().minusDays(3 + i);
+            }
+
+            String identityDocument =
+                    documentGenerator.generateDocument(
+                            testUser.fullName,
+                            documentType,
+                            documentNumber,
+                            "IDENTITY PROOF"
+                    );
+
+            String addressDocument =
+                    documentGenerator.generateDocument(
+                            testUser.fullName,
+                            "ADDRESS PROOF",
+                            "SAMPLE-ADDRESS-" + (i + 1),
+                            "ADDRESS PROOF"
+                    );
+
+            LocalDateTime submittedAt =
+                    LocalDateTime.now().minusDays(10 + i);
+
+            jdbcTemplate.update(
+                    "INSERT INTO customer_kyc (" +
+                            "customer_id, date_of_birth, occupation, " +
+                            "city, state, pin_code, document_type, " +
+                            "document_number, identity_document_path, " +
+                            "address_document_path, kyc_status, " +
+                            "admin_remarks, verified_by, submitted_at, verified_at" +
+                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+
+                    customerId,
+                    dateOfBirth,
+                    occupation,
+                    city,
+                    state,
+                    pinCode,
+                    documentType,
+                    documentNumber,
+                    identityDocument,
+                    addressDocument,
+                    kycStatus,
+                    adminRemarks,
+                    verifiedBy,
+                    submittedAt,
+                    verifiedAt
+            );
+
+            createdRecords++;
+        }
+
+        return createdRecords;
+    }
+
+    // --------------------------------------------------
+    // TRANSACTION GENERATION
+    // --------------------------------------------------
+
+    private int seedTransactions() {
+
+        int createdTransactions = 0;
+
+        List<Map<String, Object>> activeAccounts =
+                jdbcTemplate.queryForList(
+                        "SELECT a.account_id, a.customer_id " +
+                                "FROM account a " +
+                                "WHERE a.account_number LIKE 'NSBTEST%' " +
+                                "AND a.status = 'ACTIVE' " +
+                                "ORDER BY a.account_id"
+                );
+
+        BigDecimal depositAmount = new BigDecimal("500.00");
+        BigDecimal withdrawalAmount = new BigDecimal("200.00");
+        BigDecimal transferAmount = new BigDecimal("100.00");
+        BigDecimal failedAmount = new BigDecimal("999999.00");
+
+        // Successful deposit, successful withdrawal
+        // and failed withdrawal for every active test account.
+
+        for (Map<String, Object> account : activeAccounts) {
+
+            Long accountId = ((Number) account.get("account_id")).longValue();
+
+            String depositKey = "NSB-TEST-DEP-" + accountId;
+
+            if (createDeposit(
+                    depositKey,
+                    accountId,
+                    depositAmount,
+                    "Synthetic test deposit"
+            )) {
+                createdTransactions++;
+            }
+
+            String withdrawalKey = "NSB-TEST-WD-" + accountId;
+
+            if (createWithdrawal(
+                    withdrawalKey,
+                    accountId,
+                    withdrawalAmount,
+                    "Synthetic test withdrawal"
+            )) {
+                createdTransactions++;
+            }
+
+            String failedKey = "NSB-TEST-FAIL-WD-" + accountId;
+
+            if (createFailedTransaction(
+                    failedKey,
+                    accountId,
+                    null,
+                    "WITHDRAWAL",
+                    failedAmount,
+                    "Synthetic failed withdrawal: insufficient funds.",
+                    "Synthetic test withdrawal failure"
+            )) {
+                createdTransactions++;
+            }
+        }
+
+        // Successful transfers between different test customers.
+
+        int successfulTransfers = 0;
+
+        for (int i = 0;
+             i < activeAccounts.size() && successfulTransfers < 10;
+             i++) {
+
+            Map<String, Object> source = activeAccounts.get(i);
+
+            Map<String, Object> destination =
+                    findDifferentCustomerAccount(activeAccounts, i);
+
+            if (destination == null) {
+                continue;
+            }
+
+            Long fromAccountId =
+                    ((Number) source.get("account_id")).longValue();
+
+            Long toAccountId =
+                    ((Number) destination.get("account_id")).longValue();
+
+            String transferKey =
+                    "NSB-TEST-TRANSFER-" + fromAccountId + "-" + toAccountId;
+
+            if (createTransfer(
+                    transferKey,
+                    fromAccountId,
+                    toAccountId,
+                    transferAmount
+            )) {
+                createdTransactions++;
+            }
+
+            successfulTransfers++;
+        }
+
+        // Failed transfers: no balance changes.
+
+        int failedTransfers = 0;
+
+        for (int i = 0;
+             i < activeAccounts.size() && failedTransfers < 5;
+             i++) {
+
+            Map<String, Object> source = activeAccounts.get(i);
+
+            Map<String, Object> destination =
+                    findDifferentCustomerAccount(activeAccounts, i);
+
+            if (destination == null) {
+                continue;
+            }
+
+            Long fromAccountId =
+                    ((Number) source.get("account_id")).longValue();
+
+            Long toAccountId =
+                    ((Number) destination.get("account_id")).longValue();
+
+            String failureKey =
+                    "NSB-TEST-FAIL-TRANSFER-"
+                            + fromAccountId + "-" + toAccountId;
+
+            if (createFailedTransaction(
+                    failureKey,
+                    fromAccountId,
+                    toAccountId,
+                    "TRANSFER",
+                    failedAmount,
+                    "Synthetic failed transfer: insufficient funds.",
+                    "Synthetic test transfer failure"
+            )) {
+                createdTransactions++;
+            }
+
+            failedTransfers++;
+        }
+
+        return createdTransactions;
+    }
+
+    // --------------------------------------------------
+    // SUCCESSFUL DEPOSIT
+    // --------------------------------------------------
+
+    private boolean createDeposit(
+            String idempotencyKey,
+            Long accountId,
+            BigDecimal amount,
+            String description) {
+
+        if (transactionExists(idempotencyKey)) {
+            return false;
+        }
+
+        insertTransaction(
+                idempotencyKey,
+                null,
+                accountId,
+                "DEPOSIT",
+                amount,
+                "SUCCESS",
+                description
+        );
+
+        int updated = jdbcTemplate.update(
+                "UPDATE account " +
+                        "SET balance = balance + ? " +
+                        "WHERE account_id = ? AND status = 'ACTIVE'",
+                amount,
+                accountId
+        );
+
+        if (updated != 1) {
+            throw new IllegalStateException(
+                    "Could not update deposit account: " + accountId
+            );
+        }
+
+        return true;
+    }
+
+    // --------------------------------------------------
+    // SUCCESSFUL WITHDRAWAL
+    // --------------------------------------------------
+
+    private boolean createWithdrawal(
+            String idempotencyKey,
+            Long accountId,
+            BigDecimal amount,
+            String description) {
+
+        if (transactionExists(idempotencyKey)) {
+            return false;
+        }
+
+        int updated = jdbcTemplate.update(
+                "UPDATE account " +
+                        "SET balance = balance - ? " +
+                        "WHERE account_id = ? " +
+                        "AND status = 'ACTIVE' " +
+                        "AND balance >= ?",
+                amount,
+                accountId,
+                amount
+        );
+
+        if (updated != 1) {
+            throw new IllegalStateException(
+                    "Could not update withdrawal account: " + accountId
+            );
+        }
+
+        insertTransaction(
+                idempotencyKey,
+                accountId,
+                null,
+                "WITHDRAWAL",
+                amount,
+                "SUCCESS",
+                description
+        );
+
+        return true;
+    }
+
+    // --------------------------------------------------
+    // SUCCESSFUL TRANSFER
+    // --------------------------------------------------
+
+    private boolean createTransfer(
+            String idempotencyKey,
+            Long fromAccountId,
+            Long toAccountId,
+            BigDecimal amount) {
+
+        if (transactionExists(idempotencyKey)) {
+            return false;
+        }
+
+        int debited = jdbcTemplate.update(
+                "UPDATE account " +
+                        "SET balance = balance - ? " +
+                        "WHERE account_id = ? " +
+                        "AND status = 'ACTIVE' " +
+                        "AND balance >= ?",
+                amount,
+                fromAccountId,
+                amount
+        );
+
+        if (debited != 1) {
+            throw new IllegalStateException(
+                    "Could not debit transfer source account: "
+                            + fromAccountId
+            );
+        }
+
+        int credited = jdbcTemplate.update(
+                "UPDATE account " +
+                        "SET balance = balance + ? " +
+                        "WHERE account_id = ? AND status = 'ACTIVE'",
+                amount,
+                toAccountId
+        );
+
+        if (credited != 1) {
+            throw new IllegalStateException(
+                    "Could not credit transfer destination account: "
+                            + toAccountId
+            );
+        }
+
+        insertTransaction(
+                idempotencyKey,
+                fromAccountId,
+                toAccountId,
+                "TRANSFER",
+                amount,
+                "SUCCESS",
+                "Synthetic test account transfer"
+        );
+
+        return true;
+    }
+
+    // --------------------------------------------------
+    // FAILED TRANSACTION
+    // --------------------------------------------------
+
+    private boolean createFailedTransaction(
+            String idempotencyKey,
+            Long fromAccountId,
+            Long toAccountId,
+            String transactionType,
+            BigDecimal amount,
+            String failureReason,
+            String description) {
+
+        if (transactionExists(idempotencyKey)) {
+            return false;
+        }
+
+        Long transactionId = insertTransaction(
+                idempotencyKey,
+                fromAccountId,
+                toAccountId,
+                transactionType,
+                amount,
+                "FAILED",
+                description
+        );
+
+        jdbcTemplate.update(
+                "INSERT INTO failed_transaction " +
+                        "(transaction_id, failure_reason) " +
+                        "VALUES (?, ?)",
+                transactionId,
+                failureReason
+        );
+
+        return true;
+    }
+
+    // --------------------------------------------------
+    // COMMON TRANSACTION INSERT
+    // --------------------------------------------------
+
+    private Long insertTransaction(
+            String idempotencyKey,
+            Long fromAccountId,
+            Long toAccountId,
+            String transactionType,
+            BigDecimal amount,
+            String status,
+            String description) {
+
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO bank_transaction (" +
+                        "idempotency_key, from_account_id, to_account_id, " +
+                        "transaction_type, amount, status, description, created_at" +
+                        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?) " +
+                        "RETURNING transaction_id",
+
+                Long.class,
+
+                idempotencyKey,
+                fromAccountId,
+                toAccountId,
+                transactionType,
+                amount,
+                status,
+                description,
+                LocalDateTime.now()
+        );
+    }
+
+    // --------------------------------------------------
+    // IDEMPOTENCY CHECK
+    // --------------------------------------------------
+
+    private boolean transactionExists(String idempotencyKey) {
+
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM bank_transaction " +
+                        "WHERE idempotency_key = ?",
+                Integer.class,
+                idempotencyKey
+        );
+
+        return count != null && count > 0;
+    }
+
+    // --------------------------------------------------
+    // FIND DIFFERENT CUSTOMER ACCOUNT
+    // --------------------------------------------------
+
+    private Map<String, Object> findDifferentCustomerAccount(
+            List<Map<String, Object>> accounts,
+            int sourceIndex) {
+
+        Long sourceCustomerId =
+                ((Number) accounts.get(sourceIndex).get("customer_id"))
+                        .longValue();
+
+        for (int offset = 1; offset < accounts.size(); offset++) {
+
+            int destinationIndex =
+                    (sourceIndex + offset) % accounts.size();
+
+            Map<String, Object> destination =
+                    accounts.get(destinationIndex);
+
+            Long destinationCustomerId =
+                    ((Number) destination.get("customer_id"))
+                            .longValue();
+
+            if (!sourceCustomerId.equals(destinationCustomerId)) {
+                return destination;
+            }
+        }
+
+        return null;
+    }
+
+    // --------------------------------------------------
+    // TEST USERS
+    // --------------------------------------------------
 
     private List<TestUser> getTestUsers() {
 
@@ -264,6 +861,32 @@ public class TestDataGenerator implements CommandLineRunner {
                         "Simran@12345", "7000000020")
         );
     }
+
+    // --------------------------------------------------
+    // ADMIN ID
+    // --------------------------------------------------
+
+    private Long getTestAdminId() {
+
+        List<Long> adminIds = jdbcTemplate.queryForList(
+                "SELECT user_id FROM app_user " +
+                        "WHERE role = 'ADMIN' " +
+                        "ORDER BY user_id LIMIT 1",
+                Long.class
+        );
+
+        if (adminIds.isEmpty()) {
+            throw new IllegalStateException(
+                    "An existing ADMIN user is required to seed reviewed KYC records."
+            );
+        }
+
+        return adminIds.get(0);
+    }
+
+    // --------------------------------------------------
+    // TEST USER MODEL
+    // --------------------------------------------------
 
     private static class TestUser {
 
