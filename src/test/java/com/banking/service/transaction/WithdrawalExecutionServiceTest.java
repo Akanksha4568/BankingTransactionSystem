@@ -105,6 +105,17 @@ class WithdrawalExecutionServiceTest {
 
         assertEquals(1, failureCount);
 
+        String failureReason = jdbcTemplate.queryForObject(
+                "SELECT failure_reason FROM failed_transaction " +
+                        "WHERE transaction_id = (" +
+                        "SELECT transaction_id FROM bank_transaction " +
+                        "WHERE idempotency_key = ?)",
+                String.class,
+                idempotencyKey
+        );
+
+        assertEquals("Account is not active.", failureReason);
+
         Integer auditCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM transaction_audit " +
                         "WHERE transaction_id = (" +
@@ -116,6 +127,18 @@ class WithdrawalExecutionServiceTest {
         );
 
         assertEquals(1, auditCount);
+
+        String auditDetails = jdbcTemplate.queryForObject(
+                "SELECT details FROM transaction_audit " +
+                        "WHERE transaction_id = (" +
+                        "SELECT transaction_id FROM bank_transaction " +
+                        "WHERE idempotency_key = ?) " +
+                        "AND action = 'TRANSACTION_FAILED'",
+                String.class,
+                idempotencyKey
+        );
+
+        assertEquals("Account is not active.", auditDetails);
     }
 
     @AfterEach
