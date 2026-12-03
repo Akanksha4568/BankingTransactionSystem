@@ -59,12 +59,14 @@ public class EmailService {
         String subject = "Northstar Bank - Set Your Account Password";
 
         String body = "Hello " + username + ",\n\n"
-                + "Your bank account application has been approved!\n\n"
-                + "To activate your account, please set your login password "
+                + "Your email has been verified successfully.\n\n"
+                + "To activate your Northstar Bank login, set your password "
                 + "using the following OTP:\n\n"
                 + "OTP: " + otp + "\n\n"
                 + "This OTP is valid for 10 minutes.\n"
                 + "Do not share this code with anyone.\n\n"
+                + "You can complete your KYC and apply for a bank account "
+                + "after setting your password.\n\n"
                 + "Regards,\n"
                 + "Northstar Bank";
 
@@ -155,6 +157,28 @@ public class EmailService {
                 + "application has been rejected.\n\n"
                 + "Reason for rejection: " + rejectionReason + "\n\n"
                 + "If you have questions, please contact our support team.\n\n"
+                + "Regards,\n"
+                + "Northstar Bank";
+
+        sendEmail(recipient, subject, body);
+    }
+    public void sendFirstAccountApprovedEmail(
+            String recipient,
+            String username,
+            String accountType,
+            String accountNumber) {
+
+        String subject = "Northstar Bank - Your First Account Is Approved";
+
+        String body = "Hello " + username + ",\n\n"
+                + "Congratulations! Your first bank account application "
+                + "has been approved.\n\n"
+                + "Your account details are:\n\n"
+                + "Account Type: " + accountType + "\n"
+                + "Account Number: " + accountNumber + "\n\n"
+                + "You can now log in using the password you created "
+                + "during registration.\n\n"
+                + "Thank you for choosing Northstar Bank.\n\n"
                 + "Regards,\n"
                 + "Northstar Bank";
 

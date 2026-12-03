@@ -39,7 +39,7 @@ export default function SetupPassword() {
 
       setSuccess(data?.message || "Password set successfully.");
 
-      setTimeout(() => navigate("/login"), 1500);
+     setTimeout(() => navigate("/submit-kyc"), 1500);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {

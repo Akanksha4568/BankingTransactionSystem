@@ -247,14 +247,18 @@ public class AccountApplicationService {
                     "Could not approve account application");
         }
 
-        // Send login credentials only when the customer receives their first account.
+        // Notify the customer without changing their existing login password.
         if (isFirstAccount) {
 
-            temporaryPasswordService.generateAndSendTemporaryPassword(user);
+            emailService.sendFirstAccountApprovedEmail(
+                    user.getEmail(),
+                    user.getUsername(),
+                    account.getAccountType(),
+                    account.getAccountNumber()
+            );
 
         } else {
 
-            // Additional accounts use the customer's existing login credentials.
             emailService.sendAdditionalAccountApprovedEmail(
                     user.getEmail(),
                     user.getUsername(),

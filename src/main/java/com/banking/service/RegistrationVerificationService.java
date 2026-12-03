@@ -27,6 +27,7 @@ public class RegistrationVerificationService {
     private final AccountApplicationService applicationService;
     private final EmailService emailService;
     private final KycSubmissionAccessService kycAccessService;
+    private final PasswordSetupService passwordSetupService;
 
     private final BCryptPasswordEncoder passwordEncoder =
             new BCryptPasswordEncoder();
@@ -39,7 +40,8 @@ public class RegistrationVerificationService {
             CustomerRepository customerRepository,
             AccountApplicationService applicationService,
             EmailService emailService,
-            KycSubmissionAccessService kycAccessService) {
+            KycSubmissionAccessService kycAccessService,
+            PasswordSetupService passwordSetupService) {
 
         this.verificationRepository = verificationRepository;
         this.appUserRepository = appUserRepository;
@@ -47,6 +49,7 @@ public class RegistrationVerificationService {
         this.applicationService = applicationService;
         this.emailService = emailService;
         this.kycAccessService = kycAccessService;
+        this.passwordSetupService = passwordSetupService;
     }
 
     public void startRegistration(RegistrationRequest request) {
@@ -76,10 +79,7 @@ public class RegistrationVerificationService {
         verification.setPhone(request.getPhone().trim());
         verification.setAddress(request.getAddress().trim());
         verification.setAccountType(request.getAccountType().toUpperCase());
-        System.out.println(
-                "DEBUG - Registration account type: " +
-                        verification.getAccountType()
-        );
+
         verification.setOtpHash(passwordEncoder.encode(otp));
         verification.setExpiresAt(LocalDateTime.now().plusMinutes(5));
         verification.setAttempts(0);
@@ -155,18 +155,24 @@ public class RegistrationVerificationService {
 
         Customer savedCustomer = customerRepository.save(customer);
 
+        // Send password setup OTP after successful email verification.
+        passwordSetupService.generatePasswordSetupOtp(
+                userId,
+                normalizedEmail
+        );
+
         String kycToken = kycAccessService.createAccessToken(
                 savedCustomer.getCustomerId(),
                 verification.getAccountType()
         );
 
-        Long applicationId = null;
-
         verificationRepository.deleteByEmail(normalizedEmail);
 
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("applicationId", applicationId);
+        response.put("applicationId", null);
         response.put("kycToken", kycToken);
+        response.put("passwordSetupOtpSent", true);
+        response.put("status", "PASSWORD_SETUP_REQUIRED");
 
         return response;
     }

@@ -70,10 +70,10 @@ export default function Register() {
       sessionStorage.setItem("applicationId", String(data.applicationId));
 
       setSuccess(
-        "Email verified successfully! Please complete your KYC details."
+        "Email verified! A password setup OTP has been sent to your email."
       );
 
-      navigate("/submit-kyc");
+      navigate(`/setup-password?email=${encodeURIComponent(form.email)}`);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {

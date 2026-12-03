@@ -66,9 +66,9 @@ public class AuthController {
 
         response.put(
                 "message",
-                "Email verified successfully. Please complete your KYC to submit your account application."
+                "Email verified successfully. A password setup OTP has been sent to your email."
         );
-        response.put("status", "KYC_PENDING");
+        response.put("status", "PASSWORD_SETUP_REQUIRED");
 
         return response;
     }
