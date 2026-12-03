@@ -4,6 +4,7 @@ package com.banking.repository;
 import com.banking.model.AccountApplication;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import com.banking.dto.response.AdminApplicationResponse;
 
 import java.util.List;
 import java.util.Optional;
@@ -151,4 +152,56 @@ public class AccountApplicationRepository {
                 applicationId
         );
     }
+
+    public List<AdminApplicationResponse> findAllApplicationsForAdmin() {
+
+        String sql =
+                "SELECT aa.application_id, aa.customer_id, " +
+                        "c.full_name, c.phone, c.address, " +
+                        "u.username, u.email, " +
+                        "aa.account_type, aa.status, aa.reviewed_by, " +
+                        "aa.rejection_reason, aa.submitted_at, aa.reviewed_at " +
+                        "FROM account_application aa " +
+                        "JOIN customer c ON aa.customer_id = c.customer_id " +
+                        "JOIN app_user u ON c.user_id = u.user_id " +
+                        "ORDER BY aa.submitted_at DESC";
+
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+
+            AdminApplicationResponse response =
+                    new AdminApplicationResponse();
+
+            response.setApplicationId(rs.getLong("application_id"));
+            response.setCustomerId(rs.getLong("customer_id"));
+            response.setFullName(rs.getString("full_name"));
+            response.setPhone(rs.getString("phone"));
+            response.setAddress(rs.getString("address"));
+            response.setUsername(rs.getString("username"));
+            response.setEmail(rs.getString("email"));
+            response.setAccountType(rs.getString("account_type"));
+            response.setStatus(rs.getString("status"));
+
+            long reviewerId = rs.getLong("reviewed_by");
+
+            if (!rs.wasNull()) {
+                response.setReviewedBy(reviewerId);
+            }
+
+            response.setRejectionReason(
+                    rs.getString("rejection_reason"));
+
+            if (rs.getTimestamp("submitted_at") != null) {
+                response.setSubmittedAt(
+                        rs.getTimestamp("submitted_at").toLocalDateTime());
+            }
+
+            if (rs.getTimestamp("reviewed_at") != null) {
+                response.setReviewedAt(
+                        rs.getTimestamp("reviewed_at").toLocalDateTime());
+            }
+
+            return response;
+        });
+    }
+
 }

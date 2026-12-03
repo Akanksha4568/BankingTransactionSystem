@@ -2,6 +2,7 @@
 package com.banking.service;
 
 import com.banking.dto.request.AccountApplicationRequest;
+import com.banking.dto.response.AdminApplicationResponse;
 import com.banking.model.Account;
 import com.banking.model.AccountApplication;
 import com.banking.model.AppUser;
@@ -80,7 +81,7 @@ public class AccountApplicationService {
                 request.getPin()
         );
 
-        // Verify the submitted details against the saved customer profile.
+        // Verify submitted details against the saved customer profile.
         verifyCustomerDetails(customer, request);
 
         String normalizedAccountType =
@@ -105,7 +106,7 @@ public class AccountApplicationService {
 
         Long applicationId = applicationRepository.save(application);
 
-// Send confirmation after successful application submission.
+        // Send confirmation after successful application submission.
         AppUser user = appUserRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Applicant user not found."
@@ -170,6 +171,7 @@ public class AccountApplicationService {
         return phone.trim().replaceAll("[\\s()-]", "");
     }
 
+    // Retrieve applications belonging to the logged-in customer.
     public List<AccountApplication> getMyApplications(Long userId) {
 
         Customer customer = customerRepository.findByUserId(userId)
@@ -178,6 +180,11 @@ public class AccountApplicationService {
 
         return applicationRepository.findByCustomerId(
                 customer.getCustomerId());
+    }
+
+    // Retrieve all applications with customer details for the admin portal.
+    public List<AdminApplicationResponse> getAllApplicationsForAdmin() {
+        return applicationRepository.findAllApplicationsForAdmin();
     }
 
     @Transactional
@@ -216,8 +223,7 @@ public class AccountApplicationService {
 
         if (!"VERIFIED".equals(kyc.getKycStatus())) {
             throw new IllegalStateException(
-                    "KYC must be verified before approving the application."
-            );
+                    "KYC must be verified before approving the application.");
         }
 
         // Check whether this customer already has any bank account.
@@ -225,19 +231,23 @@ public class AccountApplicationService {
                 .getAccountsByUserId(customer.getUserId())
                 .isEmpty();
 
-// Create the newly approved bank account.
+        // Create the newly approved bank account.
         Account account = accountService.createAccountForUser(
                 customer.getUserId(),
                 application.getAccountType()
         );
 
-        int updated = applicationRepository.approve(applicationId, adminUserId);
+        int updated = applicationRepository.approve(
+                applicationId,
+                adminUserId
+        );
 
         if (updated != 1) {
-            throw new IllegalStateException("Could not approve account application");
+            throw new IllegalStateException(
+                    "Could not approve account application");
         }
 
-// Send login credentials only when the customer receives their first account.
+        // Send login credentials only when the customer receives their first account.
         if (isFirstAccount) {
 
             temporaryPasswordService.generateAndSendTemporaryPassword(user);
