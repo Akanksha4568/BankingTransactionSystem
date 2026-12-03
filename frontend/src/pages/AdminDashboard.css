@@ -1757,3 +1757,767 @@
     max-width: 100%;
   }
 }
+
+/* TABLE PAGINATION */
+
+.table-expand-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 18px;
+}
+
+.table-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 105px;
+  padding: 9px 18px;
+  border: 1px solid #6366f1;
+  border-radius: 8px;
+  background: transparent;
+  color: #6366f1;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.table-expand-btn:hover:not(:disabled) {
+  background: #6366f1;
+  color: #ffffff;
+}
+
+.table-expand-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .table-expand-container {
+    gap: 8px;
+  }
+
+  .table-expand-btn {
+    min-width: 90px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+}
+
+
+/* =========================================
+   KYC & APPLICATIONS - TABS
+========================================= */
+
+.kyc-table-tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px;
+  margin: 0 0 24px;
+  width: fit-content;
+  max-width: 100%;
+  background: #e8eef8;
+  border: 1px solid #dbe4f0;
+  border-radius: 12px;
+  overflow-x: auto;
+}
+
+.kyc-table-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 20px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.kyc-table-tab:hover {
+  color: #1d4ed8;
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.kyc-table-tab.active {
+  color: #ffffff;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
+}
+
+.kyc-table-tab span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 25px;
+  height: 25px;
+  padding: 0 7px;
+  border-radius: 20px;
+  background: rgba(100, 116, 139, 0.12);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.kyc-table-tab.active span {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.kyc-table-tab:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 3px;
+}
+
+/* =========================================
+   KYC TABLE PANELS
+========================================= */
+
+.kyc-table-tabs ~ .data-panel {
+  border: 1px solid #e2e8f0;
+  border-top: 3px solid #2563eb;
+  border-radius: 15px;
+  box-shadow: 0 7px 24px rgba(15, 35, 75, 0.06);
+}
+
+.kyc-table-tabs ~ .data-panel .data-panel-heading {
+  margin-bottom: 22px;
+}
+
+.kyc-table-tabs ~ .data-panel .table-wrapper {
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 #f1f5f9;
+}
+
+.kyc-table-tabs ~ .data-panel .admin-table {
+  min-width: 950px;
+}
+
+.kyc-table-tabs ~ .data-panel .admin-table thead {
+  background: #eff5ff;
+}
+
+.kyc-table-tabs ~ .data-panel .admin-table th {
+  padding: 16px 17px;
+  color: #1e40af;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.25px;
+  border-bottom: 1px solid #dbeafe;
+}
+
+.kyc-table-tabs ~ .data-panel .admin-table td {
+  padding: 16px 17px;
+  color: #475569;
+  font-size: 13px;
+  border-bottom: 1px solid #edf1f7;
+}
+
+.kyc-table-tabs ~ .data-panel .admin-table tbody tr:hover {
+  background: #f5f8ff;
+}
+
+.kyc-table-tabs ~ .data-panel .admin-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.kyc-table-tabs ~ .data-panel .empty-table {
+  padding: 40px 20px !important;
+  color: #94a3b8 !important;
+  font-weight: 500;
+}
+
+/* =========================================
+   KYC PAGINATION
+========================================= */
+
+.kyc-table-tabs ~ .data-panel .table-expand-container {
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding-top: 20px;
+}
+
+.kyc-table-tabs ~ .data-panel .table-expand-btn {
+  min-width: 95px;
+  padding: 9px 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.kyc-table-tabs ~ .data-panel .table-expand-btn:hover:not(:disabled) {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.kyc-table-tabs ~ .data-panel .table-expand-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   KYC DARK MODE
+========================================= */
+
+.dark-mode .kyc-table-tabs {
+  background: #192542;
+  border-color: #35436b;
+}
+
+.dark-mode .kyc-table-tab {
+  color: #a5b4d6;
+}
+
+.dark-mode .kyc-table-tab:hover {
+  color: #bfdbfe;
+  background: rgba(99, 102, 241, 0.12);
+}
+
+.dark-mode .kyc-table-tab.active {
+  color: #ffffff;
+  background: linear-gradient(135deg, #4f46e5, #3730a3);
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+}
+
+.dark-mode .kyc-table-tab span {
+  background: rgba(255, 255, 255, 0.1);
+  color: #c7d2fe;
+}
+
+.dark-mode .kyc-table-tab.active span {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.dark-mode .kyc-table-tabs ~ .data-panel {
+  border-color: #35436b;
+  border-top-color: #818cf8;
+}
+
+.dark-mode .kyc-table-tabs ~ .data-panel .table-wrapper {
+  border-color: #35436b;
+  scrollbar-color: #53628c #192542;
+}
+
+.dark-mode .kyc-table-tabs ~ .data-panel .admin-table thead,
+.dark-mode .kyc-table-tabs ~ .data-panel .admin-table th {
+  background: #303c62;
+  color: #c7d2fe;
+  border-color: #46547b;
+}
+
+.dark-mode .kyc-table-tabs ~ .data-panel .admin-table td {
+  color: #e2e8f0;
+  border-color: #303e60;
+}
+
+.dark-mode .kyc-table-tabs ~ .data-panel .admin-table tbody tr:hover {
+  background: rgba(99, 102, 241, 0.12);
+}
+
+.dark-mode .kyc-table-tabs ~ .data-panel .empty-table {
+  color: #a5b4fc !important;
+}
+
+.dark-mode .kyc-table-tabs ~ .data-panel .table-expand-btn {
+  background: #202b4b;
+  border-color: #53628c;
+  color: #c7d2fe;
+}
+
+.dark-mode .kyc-table-tabs ~ .data-panel .table-expand-btn:hover:not(:disabled) {
+  background: #4f46e5;
+  border-color: #6366f1;
+  color: #ffffff;
+}
+
+/* =========================================
+   RESPONSIVE KYC STYLING
+========================================= */
+
+@media (max-width: 650px) {
+  .kyc-table-tabs {
+    width: 100%;
+    gap: 5px;
+    padding: 5px;
+  }
+
+  .kyc-table-tab {
+    flex: 1 0 auto;
+    padding: 11px 12px;
+    font-size: 12px;
+    gap: 7px;
+  }
+
+  .kyc-table-tabs ~ .data-panel {
+    padding: 17px;
+  }
+
+  .kyc-table-tabs ~ .data-panel .data-panel-heading h2 {
+    font-size: 20px;
+  }
+
+  .kyc-table-tabs ~ .data-panel .table-expand-container {
+    justify-content: center;
+  }
+}
+/* KYC TABLES - REDUCE HORIZONTAL SCROLLING */
+
+.kyc-table-tabs ~ .data-panel {
+  width: 100%;
+  max-width: 100%;
+  padding: 24px 20px;
+}
+
+.kyc-table-tabs ~ .data-panel .table-wrapper {
+  width: 100%;
+  overflow-x: visible;
+  border: none;
+}
+
+.kyc-table-tabs ~ .data-panel .admin-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: auto;
+}
+
+.kyc-table-tabs ~ .data-panel .admin-table th,
+.kyc-table-tabs ~ .data-panel .admin-table td {
+  padding: 13px 10px;
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.kyc-table-tabs ~ .data-panel .admin-table th {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.kyc-table-tabs ~ .data-panel .application-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kyc-table-tabs ~ .data-panel .application-action-btn {
+  min-width: auto;
+  padding: 8px 10px;
+  font-size: 11px;
+}
+
+.kyc-table-tabs ~ .data-panel .admin-table .type-pill,
+.kyc-table-tabs ~ .data-panel .admin-table .status-pill {
+  white-space: normal;
+}
+
+@media (max-width: 1100px) {
+  .kyc-table-tabs ~ .data-panel .table-wrapper {
+    overflow-x: auto;
+  }
+
+  .kyc-table-tabs ~ .data-panel .admin-table {
+    min-width: 950px;
+  }
+}
+
+@media (max-width: 650px) {
+  .kyc-table-tabs ~ .data-panel {
+    padding: 16px;
+  }
+}
+
+
+/* PENDING KYC REVIEWS - IMPROVED READABILITY */
+
+#kyc-section .table-wrapper {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+#kyc-section .admin-table {
+  min-width: 1450px;
+  width: 100%;
+  table-layout: auto;
+}
+
+#kyc-section .admin-table th {
+  padding: 17px 15px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+#kyc-section .admin-table td {
+  padding: 18px 15px;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: normal;
+  min-width: 95px;
+}
+
+#kyc-section .admin-table td:first-child,
+#kyc-section .admin-table td:nth-child(2),
+#kyc-section .admin-table td:nth-child(8),
+#kyc-section .admin-table td:nth-child(9) {
+  white-space: nowrap;
+}
+
+#kyc-section .application-actions {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+#kyc-section .application-action-btn {
+  min-width: 85px;
+  padding: 9px 11px;
+  font-size: 12px;
+}
+
+#kyc-section .table-expand-container {
+  justify-content: flex-end;
+}
+
+.dark-mode #kyc-section .table-wrapper {
+  border-color: #35436b;
+}
+
+
+
+/* PENDING KYC REVIEWS - FIT WITHOUT HORIZONTAL SCROLL */
+
+#kyc-section {
+  width: 100%;
+  max-width: 100%;
+  padding: 24px 16px;
+  min-width: 0;
+}
+
+#kyc-section .table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+#kyc-section .admin-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+#kyc-section .admin-table th {
+  padding: 13px 6px;
+  font-size: 11px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#kyc-section .admin-table td {
+  padding: 15px 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+#kyc-section .application-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+#kyc-section .application-action-btn {
+  min-width: 0;
+  padding: 7px 8px;
+  font-size: 10px;
+}
+
+#kyc-section .data-panel-heading {
+  margin-bottom: 24px;
+}
+
+.dark-mode #kyc-section .table-wrapper {
+  border-color: #35436b;
+}
+
+/* Expand admin dashboard content width */
+.admin-main {
+  width: calc(100% - 40px);
+  max-width: 1800px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Let KYC panel use the full available width */
+#kyc-section {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+#kyc-section .table-wrapper {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+#kyc-section .admin-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+/* REGISTERED CUSTOMERS - FULL WIDTH LAYOUT */
+
+.admin-customers-page {
+  width: 100%;
+  max-width: none;
+}
+
+.admin-customers-page .admin-page-heading,
+.admin-customers-page > .data-panel {
+  width: 100%;
+  max-width: none;
+}
+
+.admin-customers-page .data-panel {
+  padding: 28px;
+  box-sizing: border-box;
+}
+
+.admin-customers-page .table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.admin-customers-page .admin-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.admin-customers-page .admin-table th,
+.admin-customers-page .admin-table td {
+  padding: 15px 10px;
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  vertical-align: middle;
+}
+
+.admin-customers-page .admin-table th {
+  line-height: 1.4;
+}
+
+.admin-customers-page .admin-table td {
+  line-height: 1.5;
+}
+
+/* =====================================
+   ADMIN TRANSACTIONS PAGE
+===================================== */
+
+.admin-transactions-page {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Status filter */
+.admin-transactions-page .transaction-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  background: #f8faff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.admin-transactions-page .transaction-filter-row label {
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.admin-transactions-page .transaction-filter-row select {
+  min-width: 190px;
+  padding: 10px 36px 10px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.admin-transactions-page .transaction-filter-row select:hover {
+  border-color: #647de8;
+}
+
+.admin-transactions-page .transaction-filter-row select:focus {
+  border-color: #4361ee;
+  box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.13);
+}
+
+/* Fit transactions table without horizontal scrolling */
+.admin-transactions-page .table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.admin-transactions-page .admin-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.admin-transactions-page .admin-table th,
+.admin-transactions-page .admin-table td {
+  padding: 13px 8px;
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  vertical-align: middle;
+  line-height: 1.5;
+}
+
+.admin-transactions-page .admin-table th {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.admin-transactions-page .admin-table td button {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Dark mode */
+.dark-mode .admin-transactions-page .transaction-filter-row {
+  background: #202d4b;
+  border-color: #35436b;
+}
+
+.dark-mode .admin-transactions-page .transaction-filter-row label {
+  color: #e2e8f0;
+}
+
+.dark-mode .admin-transactions-page .transaction-filter-row select {
+  background: #192542;
+  color: #e2e8f0;
+  border-color: #53628c;
+}
+
+.dark-mode .admin-transactions-page .transaction-filter-row select:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.15);
+}
+
+.dark-mode .admin-transactions-page .table-wrapper {
+  border-color: #35436b;
+}
+
+/* Responsive filter */
+@media (max-width: 600px) {
+  .admin-transactions-page .transaction-filter-row {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .admin-transactions-page .transaction-filter-row select {
+    flex: 1;
+    min-width: 150px;
+  }
+
+  .admin-transactions-page .admin-table th,
+  .admin-transactions-page .admin-table td {
+    padding: 10px 5px;
+    font-size: 10px;
+  }
+}
+
+/* Threshold Accounts and Customer History filters */
+.report-panel .report-filter {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 22px 0;
+}
+
+.report-panel .report-filter label {
+  align-self: center;
+  margin: 0;
+  font-weight: 600;
+}
+
+.report-panel .report-filter input {
+  height: 42px;
+  min-width: 220px;
+  padding: 0 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.report-panel .report-filter .admin-refresh-button {
+  height: 42px;
+  padding: 0 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+  .report-panel .report-filter {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .report-panel .report-filter label {
+    align-self: flex-start;
+  }
+
+  .report-panel .report-filter input,
+  .report-panel .report-filter .admin-refresh-button {
+    width: 100%;
+  }
+}

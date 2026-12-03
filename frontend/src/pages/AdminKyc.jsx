@@ -17,9 +17,13 @@ import {
   CheckCircle,
   XCircle,
   Eye,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 import "./AdminDashboard.css";
+
+const PAGE_SIZE = 10;
 
 const formatDate = (dateValue) => {
   if (!dateValue) return "—";
@@ -46,7 +50,10 @@ export default function AdminKyc() {
   const [message, setMessage] = useState("");
 
   const [selectedRecord, setSelectedRecord] = useState(null);
-  const [expanded, setExpanded] = useState(false);
+
+  const [activeTab, setActiveTab] = useState("applications");
+  const [applicationPage, setApplicationPage] = useState(1);
+  const [kycPage, setKycPage] = useState(1);
 
   const loadKycData = async () => {
     try {
@@ -58,12 +65,27 @@ export default function AdminKyc() {
         getPendingKyc(),
       ]);
 
-      setApplications(
-        Array.isArray(applicationsData) ? applicationsData : []
+      const safeApplications = Array.isArray(applicationsData)
+        ? applicationsData
+        : [];
+
+      const safeKyc = Array.isArray(kycData) ? kycData : [];
+
+      setApplications(safeApplications);
+      setPendingKyc(safeKyc);
+
+      setApplicationPage((current) =>
+        Math.min(
+          current,
+          Math.max(1, Math.ceil(safeApplications.length / PAGE_SIZE))
+        )
       );
 
-      setPendingKyc(
-        Array.isArray(kycData) ? kycData : []
+      setKycPage((current) =>
+        Math.min(
+          current,
+          Math.max(1, Math.ceil(safeKyc.length / PAGE_SIZE))
+        )
       );
     } catch (err) {
       setError(getErrorMessage(err));
@@ -276,9 +298,25 @@ export default function AdminKyc() {
     }
   };
 
-  const visibleKyc = expanded
-    ? pendingKyc
-    : pendingKyc.slice(0, 5);
+  const applicationTotalPages = Math.max(
+    1,
+    Math.ceil(applications.length / PAGE_SIZE)
+  );
+
+  const kycTotalPages = Math.max(
+    1,
+    Math.ceil(pendingKyc.length / PAGE_SIZE)
+  );
+
+  const visibleApplications = applications.slice(
+    (applicationPage - 1) * PAGE_SIZE,
+    applicationPage * PAGE_SIZE
+  );
+
+  const visibleKyc = pendingKyc.slice(
+    (kycPage - 1) * PAGE_SIZE,
+    kycPage * PAGE_SIZE
+  );
 
   if (loading) {
     return (
@@ -311,10 +349,6 @@ export default function AdminKyc() {
             or reject account applications.
           </p>
         </div>
-
-        <span className="record-count">
-          {pendingKyc.length} Pending
-        </span>
       </div>
 
       {message && (
@@ -324,13 +358,42 @@ export default function AdminKyc() {
         </div>
       )}
 
+      {/* TABLE TABS */}
+      <div className="kyc-table-tabs">
+        <button
+          type="button"
+          className={`kyc-table-tab ${
+            activeTab === "applications" ? "active" : ""
+          }`}
+          onClick={() => setActiveTab("applications")}
+        >
+          Pending Account Applications
+          <span>{applications.length}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`kyc-table-tab ${
+            activeTab === "kyc" ? "active" : ""
+          }`}
+          onClick={() => setActiveTab("kyc")}
+        >
+          Pending KYC Reviews
+          <span>{pendingKyc.length}</span>
+        </button>
+      </div>
+
+      {/* PENDING ACCOUNT APPLICATIONS */}
+      {activeTab === "applications" && (
         <section className="data-panel">
           <div className="data-panel-heading">
             <div>
               <span className="section-eyebrow">
                 ACCOUNT MANAGEMENT
               </span>
+
               <h2>Pending Account Applications</h2>
+
               <p>
                 Review new bank account requests and track their KYC progress.
               </p>
@@ -356,8 +419,8 @@ export default function AdminKyc() {
               </thead>
 
               <tbody>
-                {applications.length > 0 ? (
-                  applications.map((application) => {
+                {visibleApplications.length > 0 ? (
+                  visibleApplications.map((application) => {
                     const matchingKyc = pendingKyc.find(
                       (kyc) =>
                         String(kyc.customerId) ===
@@ -370,16 +433,19 @@ export default function AdminKyc() {
                         <td>#{application.customerId}</td>
                         <td>{application.accountType}</td>
                         <td>{formatDate(application.submittedAt)}</td>
+
                         <td>
                           <span className="status-badge pending">
                             {application.status}
                           </span>
                         </td>
+
                         <td>
                           {matchingKyc
                             ? "Under Review"
                             : "Awaiting KYC Review"}
                         </td>
+
                         <td>
                           <div className="application-actions">
                             <button
@@ -387,7 +453,9 @@ export default function AdminKyc() {
                               className="application-action-btn approve-btn"
                               disabled={kycActionLoading}
                               onClick={() =>
-                                handleApproveApplication(application.applicationId)
+                                handleApproveApplication(
+                                  application.applicationId
+                                )
                               }
                             >
                               <CheckCircle size={15} />
@@ -399,7 +467,9 @@ export default function AdminKyc() {
                               className="application-action-btn reject-btn"
                               disabled={kycActionLoading}
                               onClick={() =>
-                                handleRejectApplication(application.applicationId)
+                                handleRejectApplication(
+                                  application.applicationId
+                                )
                               }
                             >
                               <XCircle size={15} />
@@ -420,215 +490,276 @@ export default function AdminKyc() {
               </tbody>
             </table>
           </div>
+
+          {/* APPLICATION PAGINATION */}
+          {applications.length > 0 && (
+            <div className="table-expand-container">
+              <button
+                type="button"
+                className="table-expand-btn"
+                disabled={applicationPage === 1}
+                onClick={() =>
+                  setApplicationPage((page) => Math.max(1, page - 1))
+                }
+              >
+                <ChevronLeft size={16} />
+                Previous
+              </button>
+
+              <span className="pagination-info">
+                Page {applicationPage} of {applicationTotalPages}
+              </span>
+
+              <button
+                type="button"
+                className="table-expand-btn"
+                disabled={applicationPage >= applicationTotalPages}
+                onClick={() =>
+                  setApplicationPage((page) =>
+                    Math.min(applicationTotalPages, page + 1)
+                  )
+                }
+              >
+                Next
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          )}
         </section>
+      )}
 
-      <section className="data-panel">
-        <div className="data-panel-heading">
-          <div>
-            <span className="section-eyebrow">
-              VERIFICATION QUEUE
+      {/* PENDING KYC REVIEWS */}
+      {activeTab === "kyc" && (
+        <section id="kyc-section" className="data-panel">
+          <div className="data-panel-heading">
+            <div>
+              <span className="section-eyebrow">
+                VERIFICATION QUEUE
+              </span>
+
+              <h2>Pending KYC Reviews</h2>
+
+              <p>
+                Verify identity and address documents before approving
+                the customer's account.
+              </p>
+            </div>
+
+            <span className="record-count">
+              {pendingKyc.length} Records
             </span>
-
-            <h2>Pending KYC Reviews</h2>
-
-            <p>
-              Verify identity and address documents before approving
-              the customer's account.
-            </p>
           </div>
 
-          <span className="record-count">
-            {pendingKyc.length} Records
-          </span>
-        </div>
+          <div className="table-wrapper">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>KYC ID</th>
+                  <th>Customer ID</th>
+                  <th>Account Type</th>
+                  <th>Date of Birth</th>
+                  <th>Occupation</th>
+                  <th>Location</th>
+                  <th>Document Type</th>
+                  <th>Document Number</th>
+                  <th>Submitted At</th>
+                  <th>Details</th>
+                  <th>Documents</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
 
-        <div className="table-wrapper">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>KYC ID</th>
-                <th>Customer ID</th>
-                <th>Account Type</th>
-                <th>Date of Birth</th>
-                <th>Occupation</th>
-                <th>Location</th>
-                <th>Document Type</th>
-                <th>Document Number</th>
-                <th>Submitted At</th>
-                <th>Details</th>
-                <th>Documents</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
+              <tbody>
+                {visibleKyc.length > 0 ? (
+                  visibleKyc.map((kyc) => {
+                    const application =
+                      getPendingApplicationForCustomer(
+                        kyc.customerId
+                      );
 
-            <tbody>
-              {visibleKyc.map((kyc) => {
-                const application =
-                  getPendingApplicationForCustomer(
-                    kyc.customerId
-                  );
+                    return (
+                      <tr key={kyc.kycId}>
+                        <td>#{kyc.kycId}</td>
+                        <td>#{kyc.customerId}</td>
 
-                return (
-                  <tr key={kyc.kycId}>
-                    <td>#{kyc.kycId}</td>
-                    <td>#{kyc.customerId}</td>
+                        <td>
+                          {application?.accountType || "—"}
+                        </td>
 
-                    <td>
-                      {application?.accountType || "—"}
-                    </td>
+                        <td>{kyc.dateOfBirth || "—"}</td>
+                        <td>{kyc.occupation || "—"}</td>
 
-                    <td>{kyc.dateOfBirth || "—"}</td>
-                    <td>{kyc.occupation || "—"}</td>
+                        <td>
+                          {[kyc.city, kyc.state, kyc.pinCode]
+                            .filter(Boolean)
+                            .join(", ") || "—"}
+                        </td>
 
-                    <td>
-                      {[kyc.city, kyc.state, kyc.pinCode]
-                        .filter(Boolean)
-                        .join(", ") || "—"}
-                    </td>
+                        <td>{kyc.documentType || "—"}</td>
 
-                    <td>{kyc.documentType || "—"}</td>
+                        <td>
+                          {kyc.documentNumber
+                            ? `••••${String(
+                                kyc.documentNumber
+                              ).slice(-4)}`
+                            : "—"}
+                        </td>
 
-                    <td>
-                      {kyc.documentNumber
-                        ? `••••${String(
-                            kyc.documentNumber
-                          ).slice(-4)}`
-                        : "—"}
-                    </td>
+                        <td>{formatDate(kyc.submittedAt)}</td>
 
-                    <td>{formatDate(kyc.submittedAt)}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="application-action-btn"
+                            onClick={() =>
+                              setSelectedRecord({
+                                title: `KYC #${kyc.kycId}`,
+                                data: {
+                                  ...kyc,
+                                  accountApplication:
+                                    application || null,
+                                },
+                              })
+                            }
+                          >
+                            <Eye size={15} />
+                            View More
+                          </button>
+                        </td>
 
-                    <td>
-                      <button
-                        type="button"
-                        className="application-action-btn"
-                        onClick={() =>
-                          setSelectedRecord({
-                            title: `KYC #${kyc.kycId}`,
-                            data: {
-                              ...kyc,
-                              accountApplication:
-                                application || null,
-                            },
-                          })
-                        }
-                      >
-                        <Eye size={15} />
-                        View More
-                      </button>
-                    </td>
+                        <td>
+                          <div className="application-actions">
+                            <button
+                              type="button"
+                              className="application-action-btn"
+                              disabled={documentLoading}
+                              onClick={() =>
+                                handleViewKycDocument(
+                                  kyc.kycId,
+                                  "identity"
+                                )
+                              }
+                            >
+                              <Eye size={15} />
+                              Identity
+                            </button>
 
-                    <td>
-                      <div className="application-actions">
-                        <button
-                          type="button"
-                          className="application-action-btn"
-                          disabled={documentLoading}
-                          onClick={() =>
-                            handleViewKycDocument(
-                              kyc.kycId,
-                              "identity"
-                            )
-                          }
-                        >
-                          <Eye size={15} />
-                          Identity
-                        </button>
+                            <button
+                              type="button"
+                              className="application-action-btn"
+                              disabled={documentLoading}
+                              onClick={() =>
+                                handleViewKycDocument(
+                                  kyc.kycId,
+                                  "address"
+                                )
+                              }
+                            >
+                              <Eye size={15} />
+                              Address
+                            </button>
+                          </div>
+                        </td>
 
-                        <button
-                          type="button"
-                          className="application-action-btn"
-                          disabled={documentLoading}
-                          onClick={() =>
-                            handleViewKycDocument(
-                              kyc.kycId,
-                              "address"
-                            )
-                          }
-                        >
-                          <Eye size={15} />
-                          Address
-                        </button>
-                      </div>
-                    </td>
+                        <td>
+                          <div className="application-actions">
+                            <button
+                              type="button"
+                              className="application-action-btn approve-btn"
+                              disabled={
+                                kycActionLoading || !application
+                              }
+                              onClick={() =>
+                                handleVerifyKyc(
+                                  kyc.kycId,
+                                  kyc.customerId
+                                )
+                              }
+                              title={
+                                !application
+                                  ? "No pending application found"
+                                  : "Verify KYC and approve account"
+                              }
+                            >
+                              <CheckCircle size={15} />
+                              Approve
+                            </button>
 
-                    <td>
-                      <div className="application-actions">
-                        <button
-                          type="button"
-                          className="application-action-btn approve-btn"
-                          disabled={
-                            kycActionLoading || !application
-                          }
-                          onClick={() =>
-                            handleVerifyKyc(
-                              kyc.kycId,
-                              kyc.customerId
-                            )
-                          }
-                          title={
-                            !application
-                              ? "No pending application found"
-                              : "Verify KYC and approve account"
-                          }
-                        >
-                          <CheckCircle size={15} />
-                          Approve
-                        </button>
-
-                        <button
-                          type="button"
-                          className="application-action-btn reject-btn"
-                          disabled={
-                            kycActionLoading || !application
-                          }
-                          onClick={() =>
-                            handleRejectKyc(
-                              kyc.kycId,
-                              kyc.customerId
-                            )
-                          }
-                          title={
-                            !application
-                              ? "No pending application found"
-                              : "Reject KYC and account application"
-                          }
-                        >
-                          <XCircle size={15} />
-                          Reject
-                        </button>
-                      </div>
+                            <button
+                              type="button"
+                              className="application-action-btn reject-btn"
+                              disabled={
+                                kycActionLoading || !application
+                              }
+                              onClick={() =>
+                                handleRejectKyc(
+                                  kyc.kycId,
+                                  kyc.customerId
+                                )
+                              }
+                              title={
+                                !application
+                                  ? "No pending application found"
+                                  : "Reject KYC and account application"
+                              }
+                            >
+                              <XCircle size={15} />
+                              Reject
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan="12" className="empty-table">
+                      No pending KYC records found.
                     </td>
                   </tr>
-                );
-              })}
-
-              {pendingKyc.length === 0 && (
-                <tr>
-                  <td colSpan="12" className="empty-table">
-                    No pending KYC records found.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {pendingKyc.length > 5 && (
-          <div className="table-expand-container">
-            <button
-              type="button"
-              className="table-expand-btn"
-              onClick={() => setExpanded((previous) => !previous)}
-            >
-              {expanded
-                ? "Show Less ↑"
-                : `Show More (${pendingKyc.length - 5} more) ↓`}
-            </button>
+                )}
+              </tbody>
+            </table>
           </div>
-        )}
-      </section>
 
+          {/* KYC PAGINATION */}
+          {pendingKyc.length > 0 && (
+            <div className="table-expand-container">
+              <button
+                type="button"
+                className="table-expand-btn"
+                disabled={kycPage === 1}
+                onClick={() =>
+                  setKycPage((page) => Math.max(1, page - 1))
+                }
+              >
+                <ChevronLeft size={16} />
+                Previous
+              </button>
+
+              <span className="pagination-info">
+                Page {kycPage} of {kycTotalPages}
+              </span>
+
+              <button
+                type="button"
+                className="table-expand-btn"
+                disabled={kycPage >= kycTotalPages}
+                onClick={() =>
+                  setKycPage((page) =>
+                    Math.min(kycTotalPages, page + 1)
+                  )
+                }
+              >
+                Next
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* DETAILS MODAL */}
       {selectedRecord && (
         <div
           className="details-modal-overlay"

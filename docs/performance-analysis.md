@@ -1,4 +1,4 @@
-# Performance Benchmark and Analysis
+﻿# Performance Benchmark and Analysis
 
 ## 1. Objective
 
@@ -13,7 +13,7 @@ The benchmark measures transaction processing throughput, execution time, databa
 | Total transactions | 50,000 |
 | Number of benchmark accounts | 10 |
 | Transaction type | Deposit |
-| Amount per transaction | ₹1.00 |
+| Amount per transaction | INR 1.00 |
 | Batch size | 500 |
 | Database | PostgreSQL |
 | Processing mechanism | Bounded ThreadPoolExecutor |
@@ -21,9 +21,9 @@ The benchmark measures transaction processing throughput, execution time, databa
 | Transaction persistence | JDBC |
 | Audit mechanism | Transaction audit records |
 
-Each benchmark run used the same transaction workload. Only the configured worker-thread count was changed.
+Each historical benchmark run used the same transaction workload. Only the configured worker-thread count was changed.
 
-## 3. Performance Results
+## 3. Historical Performance Results
 
 | Worker Threads | Execution Time (seconds) | Throughput (TPS) |
 |---:|---:|---:|
@@ -34,77 +34,88 @@ Each benchmark run used the same transaction workload. Only the configured worke
 
 TPS means Transactions Per Second.
 
-## 4. Data Integrity Results
+The five-worker configuration achieved the highest throughput among these four historical measurements.
 
-All four benchmark configurations successfully processed 50,000 transactions.
+## 4. Latest Benchmark Run
 
-| Validation | Result |
-|---|---|
+A subsequent benchmark was executed using the configured ten-worker transaction pool.
+
+| Parameter | Result |
+|---|---:|
+| Worker threads | 10 |
 | Submitted transactions | 50,000 |
 | Successful transactions | 50,000 |
 | Failed transactions | 0 |
+| Execution time | 72.65 seconds |
+| Throughput | 688.25 TPS |
 | Database transaction records | 50,000 |
 | Successful database records | 50,000 |
 | Database audit records | 50,000 |
-| Expected account balances | Verified |
+| Account balance validation | Passed |
 | Automated benchmark test | Passed |
 
-Each benchmark account received 5,000 deposits of ₹1.00, resulting in an expected final balance of ₹5,000.00.
+The latest run completed successfully, with all expected account balances verified and cleanup completed.
+
+This is a separate measurement and should not be treated as a replacement for the historical ten-worker result.
+
+## 5. Historical Data Integrity Results
+
+All four historical benchmark configurations successfully processed 50,000 transactions.
+
+Each benchmark account received 5,000 deposits of INR 1.00, resulting in an expected final balance of INR 5,000.00.
 
 All account balances matched the expected values.
 
-## 5. Performance Analysis
+## 6. Performance Analysis
 
-### 5.1 Single Worker
+### 6.1 Single Worker
 
 The single-worker configuration achieved 397.74 TPS and required 125.71 seconds to process 50,000 transactions.
 
-This configuration processes tasks sequentially within the transaction executor and provides a baseline for comparison.
+This configuration provides a sequential-processing baseline.
 
-### 5.2 Five Workers
+### 6.2 Five Workers
 
-The five-worker configuration achieved the highest measured throughput of 1,170.18 TPS, completing the workload in 42.73 seconds.
+The five-worker configuration achieved the highest historical throughput of 1,170.18 TPS, completing the workload in 42.73 seconds.
 
 Compared with one worker, throughput improved by approximately 194%.
 
-This indicates that concurrent processing significantly improved performance for the tested workload.
+### 6.3 Ten Workers
 
-### 5.3 Ten Workers
+The historical ten-worker configuration achieved 1,083.84 TPS.
 
-The ten-worker configuration achieved 1,083.84 TPS.
+The latest separate ten-worker run achieved 688.25 TPS. The difference illustrates that benchmark results can vary with machine load, JVM warm-up, database state, and other environmental conditions.
 
-Although it used twice as many workers as the five-worker configuration, its measured throughput was approximately 7.4% lower.
-
-### 5.4 Twenty Workers
+### 6.4 Twenty Workers
 
 The twenty-worker configuration achieved 822.12 TPS and required 60.82 seconds.
 
-The increase in worker threads did not improve throughput. Increased concurrency may introduce additional contention for database connections, account-row locks, CPU resources, and database I/O.
+Increasing worker threads did not consistently improve throughput. Possible bottlenecks include database connections, account-row locks, CPU resources, and database I/O.
 
-These are possible bottlenecks; individual resource utilization was not separately measured in this benchmark.
+These resources were not independently profiled.
 
-## 6. Observations
+## 7. Observations
 
-1. Increasing worker threads from one to five significantly improved transaction throughput.
-2. Five workers delivered the highest throughput among the tested configurations.
-3. Increasing the pool size beyond five did not improve performance in these measurements.
-4. All configurations maintained correct account balances.
-5. All successful transactions generated corresponding database transaction and audit records.
-6. No transaction failures occurred during the benchmark runs.
+1. Increasing worker threads from one to five significantly improved historical throughput.
+2. Five workers delivered the highest throughput among the four historical configurations.
+3. Increasing the pool size beyond five did not improve those historical measurements.
+4. The latest ten-worker benchmark also completed successfully.
+5. Database transaction and audit records were verified.
+6. No transaction failures occurred in the reported benchmark runs.
 
-## 7. Conclusion
+## 8. Conclusion
 
-The benchmark demonstrates that the banking transaction processing system can process 50,000 database-backed transactions while maintaining transaction persistence, auditability, and account balance consistency.
+The benchmark demonstrates that the system can process 50,000 database-backed transactions while maintaining transaction persistence, auditability, and account balance consistency.
 
-Among the four tested configurations, five worker threads achieved the highest measured throughput of 1,170.18 transactions per second.
+Five workers achieved the highest throughput in the historical four-configuration comparison, at 1,170.18 TPS.
 
-The results also demonstrate that increasing thread count does not always result in better performance. Database contention and other shared-resource limitations can reduce the benefits of additional concurrency.
+The latest ten-worker run achieved 688.25 TPS. These results demonstrate why repeated measurements are important before selecting a production thread-pool configuration.
 
-Five workers was the best-performing configuration in these benchmark runs. Additional repeated tests and database resource monitoring would be required to establish the optimal production configuration.
+Additional repeated tests and database resource monitoring would be required to establish the optimal production configuration.
 
-## 8. Limitations
+## 9. Limitations
 
-- Each worker configuration was measured in an individual run.
+- Each worker configuration was measured in an individual historical run.
 - Results may vary due to machine load, database cache state, JVM warm-up, and other environmental factors.
 - CPU, memory, connection-pool utilization, and database wait times were not independently profiled.
 - The benchmark used deposit transactions against ten accounts and does not represent every possible production workload.

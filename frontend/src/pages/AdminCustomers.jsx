@@ -1,11 +1,13 @@
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Eye, XCircle } from "lucide-react";
+import { Eye, XCircle, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { getAllAccounts, getAllCustomers } from "../api/admin";
 import { getErrorMessage } from "../api/client";
 
 import "./AdminDashboard.css";
+
+const PAGE_SIZE = 10;
 
 const formatDate = (dateValue) => {
   if (!dateValue) return "—";
@@ -26,8 +28,8 @@ export default function AdminCustomers() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState(null);
-  const [expanded, setExpanded] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     const loadCustomers = async () => {
@@ -64,32 +66,57 @@ export default function AdminCustomers() {
     );
   };
 
- const approvedCustomers = customers.filter((customer) =>
-   accounts.some(
-     (account) =>
-       String(account.customerId) === String(customer.customerId) &&
-       account.status === "ACTIVE"
-   )
- );
+  const approvedCustomers = useMemo(() => {
+    return customers.filter((customer) =>
+      accounts.some(
+        (account) =>
+          String(account.customerId) === String(customer.customerId) &&
+          account.status === "ACTIVE"
+      )
+    );
+  }, [customers, accounts]);
 
- const filteredCustomers = useMemo(() => {
-   const search = searchTerm.trim().toLowerCase();
+  const filteredCustomers = useMemo(() => {
+    const search = searchTerm.trim().toLowerCase();
 
-   if (!search) {
-     return approvedCustomers;
-   }
+    if (!search) {
+      return approvedCustomers;
+    }
 
-   return approvedCustomers.filter((customer) => {
-     const name = (customer.fullName || "").toLowerCase();
-     const phone = (customer.phone || "").toLowerCase();
+    return approvedCustomers.filter((customer) => {
+      const name = (customer.fullName || "").toLowerCase();
+      const phone = (customer.phone || "").toLowerCase();
 
-     return name.includes(search) || phone.includes(search);
-   });
- }, [approvedCustomers, searchTerm]);
+      return name.includes(search) || phone.includes(search);
+    });
+  }, [approvedCustomers, searchTerm]);
 
- const visibleCustomers = expanded
-   ? filteredCustomers
-   : filteredCustomers.slice(0, 5);
+  const totalPages = Math.ceil(filteredCustomers.length / PAGE_SIZE);
+
+  const visibleCustomers = filteredCustomers.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  const handleSearchChange = (event) => {
+    setSearchTerm(event.target.value);
+    setCurrentPage(1);
+  };
+
+  const handleClearSearch = () => {
+    setSearchTerm("");
+    setCurrentPage(1);
+  };
+
+  const handlePreviousPage = () => {
+    setCurrentPage((page) => Math.max(1, page - 1));
+  };
+
+  const handleNextPage = () => {
+    setCurrentPage((page) =>
+      Math.min(totalPages, page + 1)
+    );
+  };
 
   if (loading) {
     return (
@@ -101,7 +128,7 @@ export default function AdminCustomers() {
   }
 
   return (
-    <div className="admin-dashboard">
+    <div className="admin-dashboard admin-customers-page">
       {error && (
         <div className="admin-error">
           <XCircle size={18} />
@@ -145,33 +172,29 @@ export default function AdminCustomers() {
           <span className="record-count">
             {filteredCustomers.length} Records
           </span>
-          </div>
+        </div>
 
-          {/* CUSTOMER SEARCH */}
-          <div className="customer-search-container">
-            <input
-              type="text"
-              className="customer-search-input"
-              placeholder="Search by customer name or phone number..."
-              value={searchTerm}
-              onChange={(event) => {
-                setSearchTerm(event.target.value);
-                setExpanded(false);
-              }}
-            />
+        <div className="customer-search-container">
+          <input
+            type="text"
+            className="customer-search-input"
+            placeholder="Search by customer name or phone number..."
+            value={searchTerm}
+            onChange={handleSearchChange}
+          />
 
-            {searchTerm && (
-              <button
-                type="button"
-                className="customer-search-clear"
-                onClick={() => setSearchTerm("")}
-              >
-                Clear
-              </button>
-            )}
-          </div>
+          {searchTerm && (
+            <button
+              type="button"
+              className="customer-search-clear"
+              onClick={handleClearSearch}
+            >
+              Clear
+            </button>
+          )}
+        </div>
 
-          <div className="table-wrapper">
+        <div className="table-wrapper">
           <table className="admin-table">
             <thead>
               <tr>
@@ -243,16 +266,30 @@ export default function AdminCustomers() {
           </table>
         </div>
 
-        {approvedCustomers.length > 5 && (
+        {filteredCustomers.length > 0 && (
           <div className="table-expand-container">
             <button
               type="button"
               className="table-expand-btn"
-              onClick={() => setExpanded((previous) => !previous)}
+              onClick={handlePreviousPage}
+              disabled={currentPage === 1}
             >
-              {expanded
-                ? "Show Less ↑"
-                : `Show More (${approvedCustomers.length - 5} more) ↓`}
+              <ChevronLeft size={16} />
+              Previous
+            </button>
+
+            <span className="record-count">
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <button
+              type="button"
+              className="table-expand-btn"
+              onClick={handleNextPage}
+              disabled={currentPage === totalPages}
+            >
+              Next
+              <ChevronRight size={16} />
             </button>
           </div>
         )}
@@ -294,9 +331,7 @@ export default function AdminCustomers() {
                     <span>
                       {key
                         .replace(/([A-Z])/g, " $1")
-                        .replace(/^./, (char) =>
-                          char.toUpperCase()
-                        )}
+                        .replace(/^./, (char) => char.toUpperCase())}
                     </span>
 
                     <strong>

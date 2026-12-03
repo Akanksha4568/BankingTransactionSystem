@@ -1,11 +1,20 @@
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Eye, XCircle, Search, RotateCcw } from "lucide-react";
+import {
+  Eye,
+  XCircle,
+  Search,
+  RotateCcw,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 
 import { getAllAccounts } from "../api/admin";
 import { getErrorMessage } from "../api/client";
 
 import "./AdminDashboard.css";
+
+const PAGE_SIZE = 10;
 
 const formatCurrency = (amount) => {
   return new Intl.NumberFormat("en-IN", {
@@ -46,11 +55,11 @@ export default function AdminAccounts() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedAccount, setSelectedAccount] = useState(null);
-  const [expanded, setExpanded] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [accountTypeFilter, setAccountTypeFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     const loadAccounts = async () => {
@@ -130,15 +139,28 @@ export default function AdminAccounts() {
     });
   }, [accounts, searchTerm, accountTypeFilter, statusFilter]);
 
-  const visibleAccounts = expanded
-    ? filteredAccounts
-    : filteredAccounts.slice(0, 5);
+  const totalPages = Math.ceil(filteredAccounts.length / PAGE_SIZE);
+
+  const visibleAccounts = filteredAccounts.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  const handlePreviousPage = () => {
+    setCurrentPage((page) => Math.max(1, page - 1));
+  };
+
+  const handleNextPage = () => {
+    setCurrentPage((page) =>
+      Math.min(totalPages, page + 1)
+    );
+  };
 
   const resetFilters = () => {
     setSearchTerm("");
     setAccountTypeFilter("ALL");
     setStatusFilter("ALL");
-    setExpanded(false);
+    setCurrentPage(1);
   };
 
   const hasActiveFilters =
@@ -201,7 +223,6 @@ export default function AdminAccounts() {
           </span>
         </div>
 
-        {/* SEARCH AND FILTERS */}
         <div className="account-filter-bar">
           <div className="account-search-box">
             <Search size={18} />
@@ -211,7 +232,7 @@ export default function AdminAccounts() {
               value={searchTerm}
               onChange={(event) => {
                 setSearchTerm(event.target.value);
-                setExpanded(false);
+                setCurrentPage(1);
               }}
               placeholder="Search account number, customer ID, balance, status..."
               aria-label="Search bank accounts"
@@ -222,7 +243,7 @@ export default function AdminAccounts() {
             value={accountTypeFilter}
             onChange={(event) => {
               setAccountTypeFilter(event.target.value);
-              setExpanded(false);
+              setCurrentPage(1);
             }}
             aria-label="Filter by account type"
           >
@@ -239,7 +260,7 @@ export default function AdminAccounts() {
             value={statusFilter}
             onChange={(event) => {
               setStatusFilter(event.target.value);
-              setExpanded(false);
+              setCurrentPage(1);
             }}
             aria-label="Filter by account status"
           >
@@ -267,7 +288,6 @@ export default function AdminAccounts() {
           Showing {filteredAccounts.length} matching accounts
         </div>
 
-        {/* ACCOUNTS TABLE */}
         <div className="table-wrapper">
           <table className="admin-table">
             <thead>
@@ -343,23 +363,35 @@ export default function AdminAccounts() {
           </table>
         </div>
 
-        {/* SHOW MORE / LESS */}
-        {filteredAccounts.length > 5 && (
+        {filteredAccounts.length > 0 && (
           <div className="table-expand-container">
             <button
               type="button"
               className="table-expand-btn"
-              onClick={() => setExpanded((previous) => !previous)}
+              onClick={handlePreviousPage}
+              disabled={currentPage === 1}
             >
-              {expanded
-                ? "Show Less ↑"
-                : `Show More (${filteredAccounts.length - 5} more) ↓`}
+              <ChevronLeft size={16} />
+              Previous
+            </button>
+
+            <span className="record-count">
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <button
+              type="button"
+              className="table-expand-btn"
+              onClick={handleNextPage}
+              disabled={currentPage === totalPages}
+            >
+              Next
+              <ChevronRight size={16} />
             </button>
           </div>
         )}
       </section>
 
-      {/* ACCOUNT DETAILS MODAL */}
       {selectedAccount && (
         <div
           className="details-modal-overlay"
@@ -395,7 +427,9 @@ export default function AdminAccounts() {
                   <span>{formatFieldName(key)}</span>
 
                   <strong>
-                    {value === null || value === undefined || value === ""
+                    {value === null ||
+                    value === undefined ||
+                    value === ""
                       ? "—"
                       : typeof value === "object"
                         ? JSON.stringify(value, null, 2)

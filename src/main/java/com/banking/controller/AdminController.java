@@ -361,7 +361,7 @@ public class AdminController {
                 "COALESCE(NULLIF(TRIM(failure_reason), ''), 'Unknown') AS failureReason, " +
                 "COUNT(*) AS transactionCount " +
                 "FROM failed_transaction " +
-                "GROUP BY failure_reason " +
+                "GROUP BY COALESCE(NULLIF(TRIM(failure_reason), ''), 'Unknown') " +
                 "ORDER BY transactionCount DESC";
 
         return jdbcTemplate.queryForList(sql);
@@ -386,10 +386,10 @@ public class AdminController {
     public List<Map<String, Object>> getAccountsOverTransactionThreshold(
             @org.springframework.web.bind.annotation.RequestParam(defaultValue = "5") int threshold) {
 
-        if (threshold < 0) {
+        if (threshold < 1) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Transaction threshold cannot be negative."
+                    "Transaction threshold must be at least 1."
             );
         }
 

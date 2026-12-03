@@ -76,6 +76,8 @@ banking-transaction-system/
 │   ├── explain.sql
 │   └── Northstar_Bank_Actual_ERD.png
 ├── docs/
+│   ├── architecture.md
+│   ├── design-decisions.md
 │   └── performance-analysis.md
 ├── frontend/
 │   ├── src/
@@ -560,33 +562,39 @@ The project includes a database-backed load benchmark that submits 50,000 deposi
 
 ## Performance Benchmark
 
-The benchmark processes 50,000 real database-backed transactions using different worker-thread configurations.
+The benchmark processes 50,000 database-backed deposit transactions and verifies transaction records, audit records, and final account balances.
 
-| Worker threads | Successful transactions | Failed | Execution time | Throughput |
-|---:|---:|---:|---:|---:|
-| 1 | 50,000 | 0 | 85.16 seconds | 587.16 TPS |
-| 5 | 50,000 | 0 | 125.71 seconds | 397.74 TPS |
-| 10 | 50,000 | 0 | 42.73 seconds | 1,170.18 TPS |
-| 20 | 50,000 | 0 | 60.82 seconds | 822.12 TPS |
+### Historical Performance Comparison
 
-A repeat run with 10 workers completed in 46.13 seconds at 1,083.84 TPS.
+| Worker threads | Execution time | Throughput |
+|---:|---:|---:|
+| 1 | 125.71 seconds | 397.74 TPS |
+| 5 | 42.73 seconds | 1,170.18 TPS |
+| 10 | 46.13 seconds | 1,083.84 TPS |
+| 20 | 60.82 seconds | 822.12 TPS |
 
-Each recorded run verified:
+Five workers achieved the highest throughput in this historical comparison.
 
-- 50,000 submitted transactions
-- 50,000 successful transactions
-- 0 failed transactions
-- 50,000 database transaction records
-- 50,000 successful transaction records
-- 50,000 audit records
-- Correct final balances across 10 benchmark accounts
+### Latest Benchmark Run
 
-The highest throughput in the first comparison was measured with 10 worker threads. Increasing the worker count to 20 did not improve throughput in this test environment.
+A subsequent run using 10 worker threads reported:
 
-These results are environment-specific measurements, not production capacity guarantees. The benchmark uses a deposit-only workload over ten accounts, and individual worker configurations may vary between runs.
+| Metric | Result |
+|---|---:|
+| Submitted transactions | 50,000 |
+| Successful transactions | 50,000 |
+| Failed transactions | 0 |
+| Execution time | 72.65 seconds |
+| Throughput | 688.25 TPS |
+| Database transaction records | 50,000 |
+| Audit records | 50,000 |
+| Account balance validation | Passed |
+
+The latest run is a separate measurement and is not mixed with the historical comparison.
+
+These results are environment-specific measurements, not production capacity guarantees. The benchmark uses a deposit-only workload over ten accounts. Results may vary with machine load, JVM warm-up, and database state.
 
 See `docs/performance-analysis.md` for benchmark methodology, observations, and limitations.
-
 ## Important Notes
 
 - This is an educational banking transaction processing project, not a production banking platform.
@@ -600,3 +608,5 @@ See `docs/performance-analysis.md` for benchmark methodology, observations, and 
 Source code and project history:
 
 [BankingTransactionSystem on GitHub](https://github.com/Akanksha4568/BankingTransactionSystem)
+
+

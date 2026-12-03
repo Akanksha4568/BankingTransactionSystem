@@ -1,7 +1,7 @@
 
 -- Multi-Threaded Banking Transaction Processing System
 -- Sample seed data for a fresh PostgreSQL database.
--- Run schema.sql before running this file.
+-- Run schema_actual.sql before running this file.
 -- Run this script only once on a fresh database.
 
 BEGIN;
@@ -43,6 +43,9 @@ BEGIN
     RETURNING customer_id INTO v_customer_id;
 
     -- 3. Create two bank accounts.
+    -- Account 1 starts with INR 10,000 and receives a deposit of INR 5,000.
+    -- It then transfers INR 1,000, leaving INR 14,000.
+    -- Account 2 starts with INR 0 and receives INR 1,000.
     INSERT INTO account (
         customer_id, account_number, account_type,
         balance, currency, status

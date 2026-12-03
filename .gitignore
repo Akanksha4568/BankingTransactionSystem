@@ -48,3 +48,7 @@ logs/
 
 # Uploaded KYC documents
 /uploads/
+
+# Database backups
+*.dump
+*.backup
