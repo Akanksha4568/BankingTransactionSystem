@@ -10,10 +10,21 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.Objects;
 
+/**
+ * Centralizes business validation rules for banking transactions.
+ *
+ * <p>Validates transaction amounts, account status, available balance,
+ * and transfer account combinations before transaction processing.</p>
+ */
 @Component
 public class TransactionValidator {
 
-    // Rejects zero, negative or null amounts
+    /**
+     * Ensures that a transaction amount is not null, zero, or negative.
+     *
+     * @param amount amount requested for the transaction
+     * @throws InvalidTransactionException if the amount is invalid
+     */
     public void validateAmount(BigDecimal amount) {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new InvalidTransactionException(
@@ -22,7 +33,13 @@ public class TransactionValidator {
         }
     }
 
-    // Rejects missing or inactive accounts
+    /**
+     * Checks that an account exists and is currently active.
+     *
+     * @param account account to validate
+     * @throws AccountNotFoundException if the account does not exist
+     * @throws InvalidTransactionException if the account is not active
+     */
     public void validateAccount(Account account) {
         if (account == null) {
             throw new AccountNotFoundException("Account does not exist.");
@@ -33,7 +50,15 @@ public class TransactionValidator {
         }
     }
 
-    // Prevents withdrawals exceeding the balance
+    /**
+     * Verifies that an account has sufficient funds for a transaction.
+     *
+     * @param account account from which money will be deducted
+     * @param amount amount to be deducted
+     * @throws AccountNotFoundException if the account does not exist
+     * @throws InvalidTransactionException if the account or amount is invalid
+     * @throws InsufficientBalanceException if the available balance is too low
+     */
     public void validateSufficientBalance(Account account, BigDecimal amount) {
         validateAccount(account);
         validateAmount(amount);
@@ -45,7 +70,16 @@ public class TransactionValidator {
         }
     }
 
-    // Prevents transfers to the same account
+    /**
+     * Validates both accounts involved in a transfer and prevents
+     * transfers where the sender and receiver are the same account.
+     *
+     * @param fromAccount account sending the money
+     * @param toAccount account receiving the money
+     * @throws AccountNotFoundException if either account does not exist
+     * @throws InvalidTransactionException if either account is inactive
+     *                                     or both accounts are identical
+     */
     public void validateTransferAccounts(Account fromAccount, Account toAccount) {
         validateAccount(fromAccount);
         validateAccount(toAccount);

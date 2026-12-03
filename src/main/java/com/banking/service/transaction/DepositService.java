@@ -15,6 +15,13 @@ import com.banking.exception.AccountNotFoundException;
 import java.math.BigDecimal;
 import java.util.Optional;
 
+/**
+ * Implements the business logic for depositing money into bank accounts.
+ *
+ * <p>Validates deposit requests, locks the account row, prevents duplicate
+ * requests using idempotency keys, credits the account balance, updates
+ * transaction status, and records successful operations in the audit log.</p>
+ */
 @Service
 public class DepositService {
 
@@ -23,6 +30,15 @@ public class DepositService {
     private final TransactionAuditRepository auditRepository;
     private final TransactionValidator transactionValidator;
 
+    /**
+     * Creates the deposit service with its required repositories
+     * and transaction validator.
+     *
+     * @param accountRepository handles account retrieval and balance updates
+     * @param transactionRepository handles transaction records
+     * @param auditRepository handles transaction audit records
+     * @param transactionValidator validates transaction business rules
+     */
     public DepositService(
             AccountRepository accountRepository,
             BankTransactionRepository transactionRepository,
@@ -35,6 +51,28 @@ public class DepositService {
         this.transactionValidator = transactionValidator;
     }
 
+    /**
+     * Deposits the specified amount into an account.
+     *
+     * <p>The operation runs within a database transaction. The account
+     * row is locked during processing to protect against concurrent
+     * balance modifications. An idempotency key prevents duplicate
+     * deposits. The balance credit, transaction status update, and
+     * audit record are committed atomically.</p>
+     *
+     * @param accountId ID of the account receiving the deposit
+     * @param amount amount to deposit
+     * @param idempotencyKey unique key identifying the deposit request
+     * @param actorUserId ID of the user initiating the deposit
+     * @return the completed deposit transaction
+     * @throws IllegalArgumentException if the idempotency key is missing
+     *                                  or has been used for a different request
+     * @throws AccountNotFoundException if the account does not exist
+     * @throws DuplicateTransactionException if the key belongs to
+     *                                       a different transaction request
+     * @throws IllegalStateException if the balance or transaction status
+     *                               cannot be updated
+     */
     @Transactional
     public BankTransaction deposit(
             Long accountId,

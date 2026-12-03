@@ -6,20 +6,34 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Handles database operations for banking transactions.
+ *
+ * <p>Provides methods to save transactions, prevent duplicate requests
+ * using idempotency keys, update transaction statuses, and retrieve
+ * transaction history for customers and administrators.</p>
+ */
 @Repository
 public class BankTransactionRepository {
 
     private final JdbcTemplate jdbcTemplate;
 
+    /**
+     * Creates the repository with the configured JdbcTemplate.
+     *
+     * @param jdbcTemplate Spring JDBC template for database operations
+     */
     public BankTransactionRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    /**
+     * Maps database transaction records to BankTransaction objects.
+     */
     private final RowMapper<BankTransaction> transactionRowMapper =
             (rs, rowNum) -> {
 
@@ -56,6 +70,12 @@ public class BankTransactionRepository {
                 return transaction;
             };
 
+    /**
+     * Finds a transaction using its unique transaction ID.
+     *
+     * @param transactionId ID of the transaction
+     * @return an Optional containing the transaction if found
+     */
     public Optional<BankTransaction> findById(Long transactionId) {
 
         String sql = "SELECT * FROM bank_transaction WHERE transaction_id = ?";
@@ -67,6 +87,15 @@ public class BankTransactionRepository {
         return transactions.stream().findFirst();
     }
 
+    /**
+     * Finds an existing transaction using its idempotency key.
+     *
+     * <p>This lookup helps identify previously processed requests
+     * and prevents the same request from creating another transaction.</p>
+     *
+     * @param idempotencyKey unique key associated with the request
+     * @return an Optional containing the matching transaction if found
+     */
     public Optional<BankTransaction> findByIdempotencyKey(
             String idempotencyKey) {
 
@@ -79,6 +108,12 @@ public class BankTransactionRepository {
         return transactions.stream().findFirst();
     }
 
+    /**
+     * Inserts a new transaction into the database.
+     *
+     * @param transaction transaction details to save
+     * @return generated transaction ID
+     */
     public Long save(BankTransaction transaction) {
 
         String sql = "INSERT INTO bank_transaction " +
@@ -100,6 +135,17 @@ public class BankTransactionRepository {
         );
     }
 
+    /**
+     * Attempts to insert a transaction only if its idempotency key
+     * has not already been used.
+     *
+     * <p>PostgreSQL's ON CONFLICT clause prevents duplicate inserts
+     * when multiple requests use the same unique idempotency key.</p>
+     *
+     * @param transaction transaction details to insert
+     * @return an Optional containing the new transaction ID if inserted;
+     *         otherwise an empty Optional
+     */
     public Optional<Long> saveIfAbsent(BankTransaction transaction) {
 
         String sql = "INSERT INTO bank_transaction " +
@@ -124,6 +170,13 @@ public class BankTransactionRepository {
         return transactionIds.stream().findFirst();
     }
 
+    /**
+     * Updates a transaction status only when its current status is PENDING.
+     *
+     * @param transactionId ID of the transaction to update
+     * @param status new transaction status
+     * @return number of database rows updated
+     */
     public int updateStatus(Long transactionId, String status) {
 
         String sql = "UPDATE bank_transaction " +
@@ -134,7 +187,19 @@ public class BankTransactionRepository {
         return jdbcTemplate.update(sql, status, transactionId);
     }
 
-    // Fetch incoming and outgoing transactions for an account
+    /**
+     * Retrieves incoming and outgoing transactions for an account.
+     *
+     * <p>Supports optional filtering by transaction type and status,
+     * along with pagination. Results are ordered newest first.</p>
+     *
+     * @param accountId account whose transaction history is requested
+     * @param limit maximum number of records to retrieve
+     * @param offset number of records to skip
+     * @param transactionType optional transaction type filter
+     * @param status optional transaction status filter
+     * @return matching transactions for the requested page
+     */
     public List<BankTransaction> findTransactionsByAccountId(
             Long accountId,
             int limit,
@@ -175,7 +240,17 @@ public class BankTransactionRepository {
         );
     }
 
-    // Count matching transactions for pagination
+    /**
+     * Counts transactions matching an account's history filters.
+     *
+     * <p>Used to calculate the total number of pages in paginated
+     * transaction history.</p>
+     *
+     * @param accountId account whose transactions are counted
+     * @param transactionType optional transaction type filter
+     * @param status optional transaction status filter
+     * @return total number of matching transactions
+     */
     public int countTransactionsByAccountId(
             Long accountId,
             String transactionType,
@@ -209,7 +284,12 @@ public class BankTransactionRepository {
 
         return count != null ? count : 0;
     }
-    // Fetch all transactions for admin monitoring
+
+    /**
+     * Retrieves all transactions for administrator monitoring.
+     *
+     * @return all transactions ordered from newest to oldest
+     */
     public List<BankTransaction> findAllTransactions() {
 
         String sql = "SELECT * FROM bank_transaction " +
