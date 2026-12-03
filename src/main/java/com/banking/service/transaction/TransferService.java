@@ -1,3 +1,4 @@
+
 package com.banking.service.transaction;
 
 import com.banking.model.Account;
@@ -14,6 +15,12 @@ import com.banking.exception.AccountNotFoundException;
 import java.math.BigDecimal;
 import java.util.Optional;
 
+/**
+ * Implements the business logic for transferring money between bank accounts.
+ *
+ * <p>Ensures account validation, sufficient balance, idempotency,
+ * database row locking, atomic balance updates, and transaction auditing.</p>
+ */
 @Service
 public class TransferService {
 
@@ -22,6 +29,15 @@ public class TransferService {
     private final TransactionAuditRepository auditRepository;
     private final TransactionValidator transactionValidator;
 
+    /**
+     * Creates the transfer service with its required repositories
+     * and transaction validator.
+     *
+     * @param accountRepository handles account retrieval and balance updates
+     * @param transactionRepository handles transaction records
+     * @param auditRepository handles transaction audit records
+     * @param transactionValidator validates transaction business rules
+     */
     public TransferService(AccountRepository accountRepository,
                            BankTransactionRepository transactionRepository,
                            TransactionAuditRepository auditRepository,
@@ -33,34 +49,48 @@ public class TransferService {
         this.transactionValidator = transactionValidator;
     }
 
+    /**
+     * Transfers money from one account to another.
+     *
+     * <p>The operation runs within a database transaction. Both account
+     * rows are locked in ascending account ID order to reduce deadlock
+     * risk. An idempotency key prevents duplicate processing of the
+     * same request. The sender debit, receiver credit, transaction status
+     * update, and audit record are committed atomically.</p>
+     *
+     * @param fromAccountId ID of the sender account
+     * @param toAccountId ID of the receiver account
+     * @param amount amount to transfer
+     * @param idempotencyKey unique key identifying the transfer request
+     * @param actorUserId ID of the user initiating the transfer
+     * @return the completed bank transaction
+     * @throws IllegalArgumentException if account IDs or idempotency key
+     *                                  are missing, accounts are identical,
+     *                                  or currencies differ
+     * @throws AccountNotFoundException if either account does not exist
+     * @throws DuplicateTransactionException if the idempotency key
+     *                                       belongs to a different request
+     * @throws IllegalStateException if a balance update or status update fails
+     */
     @Transactional
-    public BankTransaction transfer(Long fromAccountId, Long toAccountId,
-                                    BigDecimal amount, String idempotencyKey,
-                                    Long actorUserId) {
-
+    public BankTransaction transfer(Long fromAccountId, Long toAccountId, BigDecimal amount, String idempotencyKey, Long actorUserId) {
         // Step 1: Validate account IDs
         if (fromAccountId == null || toAccountId == null) {
             throw new IllegalArgumentException("Account IDs are required.");
         }
-
         // Step 2: Validate the idempotency key
         if (idempotencyKey == null || idempotencyKey.trim().isEmpty()) {
             throw new IllegalArgumentException("Idempotency key is required.");
         }
-
         // Step 3: Validate the amount
         transactionValidator.validateAmount(amount);
-
         // Step 4: Prevent transfers to the same account
         if (fromAccountId.equals(toAccountId)) {
             throw new IllegalArgumentException(
                     "Cannot transfer money to the same account.");
         }
-
         // Step 5: Check whether this request was already processed
-        Optional<BankTransaction> existingTransaction =
-                transactionRepository.findByIdempotencyKey(idempotencyKey);
-
+        Optional<BankTransaction> existingTransaction = transactionRepository.findByIdempotencyKey(idempotencyKey);
         if (existingTransaction.isPresent()) {
             BankTransaction existing = existingTransaction.get();
 
@@ -69,7 +99,6 @@ public class TransferService {
                             && fromAccountId.equals(existing.getFromAccountId())
                             && toAccountId.equals(existing.getToAccountId())
                             && amount.compareTo(existing.getAmount()) == 0;
-
             if (!sameRequest) {
                 throw new DuplicateTransactionException(
                         "Idempotency key has already been used for another transaction.");
@@ -81,7 +110,6 @@ public class TransferService {
         // Step 6: Lock accounts in ascending ID order to avoid deadlocks
         Account firstLocked;
         Account secondLocked;
-
         if (fromAccountId.compareTo(toAccountId) < 0) {
             firstLocked = accountRepository.findByIdForUpdate(fromAccountId)
                     .orElseThrow(() ->
@@ -125,8 +153,7 @@ public class TransferService {
         transaction.setStatus("PENDING");
         transaction.setDescription("Account-to-account transfer");
 
-        Optional<Long> savedTransactionId =
-                transactionRepository.saveIfAbsent(transaction);
+        Optional<Long> savedTransactionId = transactionRepository.saveIfAbsent(transaction);
 
         if (!savedTransactionId.isPresent()) {
 

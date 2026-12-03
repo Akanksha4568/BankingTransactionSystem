@@ -2,6 +2,7 @@
 package com.banking.service.transaction;
 
 import com.banking.exception.DuplicateTransactionException;
+import com.banking.exception.AccountNotFoundException;
 import com.banking.model.Account;
 import com.banking.model.BankTransaction;
 import com.banking.model.TransactionAudit;
@@ -10,11 +11,17 @@ import com.banking.repository.BankTransactionRepository;
 import com.banking.repository.TransactionAuditRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.banking.exception.AccountNotFoundException;
 
 import java.math.BigDecimal;
 import java.util.Optional;
 
+/**
+ * Implements the business logic for withdrawing money from bank accounts.
+ *
+ * <p>Validates withdrawal requests, locks the account row, checks available
+ * balance, prevents duplicate requests, updates transaction status,
+ * and records successful operations in the audit log.</p>
+ */
 @Service
 public class WithdrawalService {
 
@@ -23,6 +30,15 @@ public class WithdrawalService {
     private final TransactionAuditRepository auditRepository;
     private final TransactionValidator transactionValidator;
 
+    /**
+     * Creates the withdrawal service with its required repositories
+     * and transaction validator.
+     *
+     * @param accountRepository handles account retrieval and balance updates
+     * @param transactionRepository handles transaction records
+     * @param auditRepository handles transaction audit records
+     * @param transactionValidator validates transaction business rules
+     */
     public WithdrawalService(
             AccountRepository accountRepository,
             BankTransactionRepository transactionRepository,
@@ -35,6 +51,26 @@ public class WithdrawalService {
         this.transactionValidator = transactionValidator;
     }
 
+    /**
+     * Withdraws the specified amount from an account.
+     *
+     * <p>The operation runs within a database transaction. The account
+     * row is locked during processing to protect against concurrent
+     * balance modifications. An idempotency key prevents duplicate
+     * withdrawals. The debit, status update, and audit record are
+     * committed atomically.</p>
+     *
+     * @param accountId ID of the account from which money is withdrawn
+     * @param amount amount to withdraw
+     * @param idempotencyKey unique key identifying the withdrawal request
+     * @param actorUserId ID of the user initiating the withdrawal
+     * @return the completed withdrawal transaction
+     * @throws IllegalArgumentException if the idempotency key is missing
+     * @throws AccountNotFoundException if the account does not exist
+     * @throws DuplicateTransactionException if the key belongs to
+     *                                       a different transaction request
+     * @throws IllegalStateException if the debit or status update fails
+     */
     @Transactional
     public BankTransaction withdraw(
             Long accountId,
