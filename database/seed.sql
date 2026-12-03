@@ -122,7 +122,7 @@ BEGIN
     ),
     (
         v_transaction_3, v_user_id,
-        'WITHDRAWAL_FAILED', 'Insufficient account balance'
+        'TRANSACTION_FAILED', 'Insufficient account balance'
     );
 
 END $$;
