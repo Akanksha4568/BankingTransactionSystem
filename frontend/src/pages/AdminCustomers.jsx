@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Eye, XCircle } from "lucide-react";
 
 import { getAllAccounts, getAllCustomers } from "../api/admin";
@@ -27,6 +27,7 @@ export default function AdminCustomers() {
   const [error, setError] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [expanded, setExpanded] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
     const loadCustomers = async () => {
@@ -71,9 +72,24 @@ export default function AdminCustomers() {
    )
  );
 
+ const filteredCustomers = useMemo(() => {
+   const search = searchTerm.trim().toLowerCase();
+
+   if (!search) {
+     return approvedCustomers;
+   }
+
+   return approvedCustomers.filter((customer) => {
+     const name = (customer.fullName || "").toLowerCase();
+     const phone = (customer.phone || "").toLowerCase();
+
+     return name.includes(search) || phone.includes(search);
+   });
+ }, [approvedCustomers, searchTerm]);
+
  const visibleCustomers = expanded
-   ? approvedCustomers
-   : approvedCustomers.slice(0, 5);
+   ? filteredCustomers
+   : filteredCustomers.slice(0, 5);
 
   if (loading) {
     return (
@@ -127,11 +143,35 @@ export default function AdminCustomers() {
           </div>
 
           <span className="record-count">
-            {approvedCustomers.length} Records
+            {filteredCustomers.length} Records
           </span>
-        </div>
+          </div>
 
-        <div className="table-wrapper">
+          {/* CUSTOMER SEARCH */}
+          <div className="customer-search-container">
+            <input
+              type="text"
+              className="customer-search-input"
+              placeholder="Search by customer name or phone number..."
+              value={searchTerm}
+              onChange={(event) => {
+                setSearchTerm(event.target.value);
+                setExpanded(false);
+              }}
+            />
+
+            {searchTerm && (
+              <button
+                type="button"
+                className="customer-search-clear"
+                onClick={() => setSearchTerm("")}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+
+          <div className="table-wrapper">
           <table className="admin-table">
             <thead>
               <tr>
@@ -190,10 +230,12 @@ export default function AdminCustomers() {
                 );
               })}
 
-              {approvedCustomers.length === 0 && (
+              {filteredCustomers.length === 0 && (
                 <tr>
                   <td colSpan="7" className="empty-table">
-                    No registered customers found.
+                    {searchTerm
+                      ? "No customers match your search."
+                      : "No registered customers found."}
                   </td>
                 </tr>
               )}

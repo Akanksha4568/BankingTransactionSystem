@@ -7,6 +7,7 @@ import {
   getDashboardStatistics,
   getAllTransactions,
   getAllFailedTransactions,
+  getAllApplications,
 } from "../api/admin";
 
 import { getErrorMessage } from "../api/client";
@@ -64,6 +65,7 @@ export default function AdminDashboard() {
   const [transactions, setTransactions] = useState([]);
   const [failedTransactions, setFailedTransactions] = useState([]);
   const [statistics, setStatistics] = useState({});
+  const [applications, setApplications] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -86,12 +88,14 @@ export default function AdminDashboard() {
         statisticsData,
         transactionsData,
         failedData,
+        applicationsData,
       ] = await Promise.all([
         getAllAccounts(),
         getAllCustomers(),
         getDashboardStatistics(),
         getAllTransactions(),
         getAllFailedTransactions(),
+        getAllApplications(),
       ]);
 
       setAccounts(
@@ -111,6 +115,9 @@ export default function AdminDashboard() {
       setFailedTransactions(
         Array.isArray(failedData) ? failedData : []
       );
+  setApplications(
+    Array.isArray(applicationsData) ? applicationsData : []
+  );
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -129,6 +136,23 @@ export default function AdminDashboard() {
       (account) => account.status === "ACTIVE"
     );
   }, [accounts]);
+
+  // Account application statistics
+  const applicationStats = useMemo(() => {
+    const countByStatus = (status) =>
+      applications.filter(
+        (application) =>
+          (application.status || "").toUpperCase() === status
+      ).length;
+
+    return {
+      total: applications.length,
+      pending: countByStatus("PENDING"),
+      underReview: countByStatus("UNDER_REVIEW"),
+      approved: countByStatus("APPROVED"),
+      rejected: countByStatus("REJECTED"),
+    };
+  }, [applications]);
 
   // Transaction status chart
   const statusChartData = useMemo(() => {
@@ -340,6 +364,113 @@ export default function AdminDashboard() {
             </div>
           );
         })}
+      </section>
+
+      {/* ACCOUNT APPLICATIONS OVERVIEW */}
+      <section className="data-panel applications-panel">
+        <div className="data-panel-heading">
+          <div>
+            <span className="section-eyebrow">
+              APPLICATION MANAGEMENT
+            </span>
+            <h2>Account Applications</h2>
+            <p>Overview of customer account applications and their current status.</p>
+          </div>
+
+          <span className="record-count">
+            {applicationStats.total} Total Applications
+          </span>
+        </div>
+
+        <div className="application-summary-grid">
+          <div className="application-summary-card">
+            <span>Total</span>
+            <strong>{applicationStats.total}</strong>
+          </div>
+
+          <div className="application-summary-card pending-summary">
+            <span>Pending</span>
+            <strong>{applicationStats.pending}</strong>
+          </div>
+
+          <div className="application-summary-card review-summary">
+            <span>Under Review</span>
+            <strong>{applicationStats.underReview}</strong>
+          </div>
+
+          <div className="application-summary-card approved-summary">
+            <span>Approved</span>
+            <strong>{applicationStats.approved}</strong>
+          </div>
+
+          <div className="application-summary-card rejected-summary">
+            <span>Rejected</span>
+            <strong>{applicationStats.rejected}</strong>
+          </div>
+        </div>
+
+        <div className="table-wrapper">
+          <table className="admin-table applications-table">
+            <thead>
+              <tr>
+                <th>Application ID</th>
+                <th>Customer</th>
+                <th>Email</th>
+                <th>Account Type</th>
+                <th>Status</th>
+                <th>Submitted Date</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {applications.length > 0 ? (
+                applications.slice(0, 8).map((application) => (
+                  <tr key={application.applicationId}>
+                    <td className="id-text">
+                      #{application.applicationId}
+                    </td>
+                    <td className="customer-name">
+                      {application.fullName || "N/A"}
+                    </td>
+                    <td>{application.email || "N/A"}</td>
+                    <td>
+                      <span className="type-pill">
+                        {application.accountType || "N/A"}
+                      </span>
+                    </td>
+                    <td>
+                      <span
+                        className={`status-pill application-status-${(
+                          application.status || "unknown"
+                        ).toLowerCase().replace("_", "-")}`}
+                      >
+                        {(application.status || "UNKNOWN").replace("_", " ")}
+                      </span>
+                    </td>
+                    <td>
+                      {application.submittedAt
+                        ? new Date(application.submittedAt).toLocaleDateString("en-IN")
+                        : "N/A"}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="6" className="empty-table">
+                    No account applications found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {applications.length > 8 && (
+          <p className="applications-note">
+            Showing the 8 most recent applications out of {applications.length}.
+            View the Applications page for the complete list.
+          </p>
+        )}
       </section>
 
       {/* BANKING ANALYTICS */}

@@ -115,3 +115,9 @@ export async function getCustomerTransactionHistory(customerId) {
   );
   return data;
 }
+
+// Fetch all account applications for the admin portal.
+export async function getAllApplications() {
+  const { data } = await api.get("/api/admin/applications");
+  return data;
+}
