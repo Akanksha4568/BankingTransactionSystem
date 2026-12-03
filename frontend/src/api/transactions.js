@@ -75,3 +75,18 @@ export async function lookupRecipientByPhone(phone) {
 
   return data;
 }
+
+// Fetch onboarding status after login
+export async function getOnboardingStatus() {
+  const { data } = await api.get("/api/accounts/onboarding-status");
+  return data;
+}
+
+// Submit account application after PIN setup
+export async function submitApplicationAfterPin(pin) {
+  const { data } = await api.post(
+    "/api/accounts/apply-after-pin",
+    { pin }
+  );
+  return data;
+}

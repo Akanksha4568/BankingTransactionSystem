@@ -18,6 +18,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import jakarta.validation.Valid;
+import com.banking.model.Customer;
+import com.banking.repository.CustomerRepository;
+import com.banking.repository.CustomerKycRepository;
+import com.banking.service.TransactionPinService;
 
 @RestController
 @RequestMapping("/api/accounts")
@@ -26,15 +30,24 @@ public class AccountController {
     private final AccountService accountService;
     private final AccountApplicationService applicationService;
     private final AppUserRepository appUserRepository;
+    private final CustomerRepository customerRepository;
+    private final CustomerKycRepository customerKycRepository;
+    private final TransactionPinService transactionPinService;
 
     public AccountController(
             AccountService accountService,
             AccountApplicationService applicationService,
-            AppUserRepository appUserRepository) {
+            AppUserRepository appUserRepository,
+            CustomerRepository customerRepository,
+            CustomerKycRepository customerKycRepository,
+            TransactionPinService transactionPinService) {
 
         this.accountService = accountService;
         this.applicationService = applicationService;
         this.appUserRepository = appUserRepository;
+        this.customerRepository = customerRepository;
+        this.customerKycRepository = customerKycRepository;
+        this.transactionPinService = transactionPinService;
     }
 
     // Submit an account application after PIN and customer-detail verification
@@ -94,5 +107,71 @@ public class AccountController {
                 phone,
                 sender.getUserId()
         );
+    }
+    @GetMapping("/onboarding-status")
+    public Map<String, Object> getOnboardingStatus(
+            Authentication authentication) {
+
+        AppUser user = appUserRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "User not found."
+                ));
+
+        Customer customer = customerRepository.findByUserId(user.getUserId())
+                .orElse(null);
+
+        boolean kycVerified = customer != null
+                && customerKycRepository.findByCustomerId(customer.getCustomerId())
+                .map(kyc -> "VERIFIED".equalsIgnoreCase(kyc.getKycStatus()))
+                .orElse(false);
+
+        boolean pinConfigured =
+                transactionPinService.hasTransactionPin(user.getUserId());
+
+        boolean accountTypeAvailable = customer != null
+                && customer.getAccountType() != null
+                && !customer.getAccountType().trim().isEmpty();
+
+        boolean applicationSubmitted =
+                applicationService.getMyApplications(user.getUserId())
+                        .stream()
+                        .anyMatch(application ->
+                                "PENDING".equalsIgnoreCase(application.getStatus())
+                                        || "UNDER_REVIEW".equalsIgnoreCase(application.getStatus())
+                                        || "APPROVED".equalsIgnoreCase(application.getStatus())
+                        );
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("kycVerified", kycVerified);
+        response.put("pinConfigured", pinConfigured);
+        response.put("accountTypeAvailable", accountTypeAvailable);
+        response.put("accountApplicationSubmitted", applicationSubmitted);
+
+        return response;
+    }
+
+    @PostMapping("/apply-after-pin")
+    public Map<String, Object> submitApplicationAfterPin(
+            @RequestBody Map<String, String> request,
+            Authentication authentication) {
+
+        AppUser user = appUserRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "User not found."
+                ));
+
+        Long applicationId = applicationService.submitApplicationAfterPinSetup(
+                user.getUserId(),
+                request.get("pin")
+        );
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", "Account application submitted successfully.");
+        response.put("applicationId", applicationId);
+        response.put("status", "PENDING");
+
+        return response;
     }
 }

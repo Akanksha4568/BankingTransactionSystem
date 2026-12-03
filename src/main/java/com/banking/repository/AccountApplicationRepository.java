@@ -204,4 +204,23 @@ public class AccountApplicationRepository {
         });
     }
 
+    public Optional<Long> findExistingOnboardingApplication(
+            Long customerId,
+            String accountType) {
+
+        String sql = "SELECT application_id FROM account_application " +
+                "WHERE customer_id = ? AND account_type = ? " +
+                "AND status IN ('PENDING', 'UNDER_REVIEW', 'APPROVED') " +
+                "ORDER BY submitted_at DESC LIMIT 1";
+
+        List<Long> ids = jdbcTemplate.query(
+                sql,
+                (rs, rowNum) -> rs.getLong("application_id"),
+                customerId,
+                accountType
+        );
+
+        return ids.isEmpty() ? Optional.empty() : Optional.of(ids.get(0));
+    }
+
 }

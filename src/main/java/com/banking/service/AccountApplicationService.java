@@ -318,4 +318,53 @@ public class AccountApplicationService {
                 rejectionReason.trim()
         );
     }
+    @Transactional
+    public Long submitApplicationAfterPinSetup(Long userId, String pin) {
+
+        Customer customer = customerRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Customer profile not found."
+                ));
+
+        boolean kycVerified = customerKycRepository
+                .findByCustomerId(customer.getCustomerId())
+                .map(kyc -> "VERIFIED".equalsIgnoreCase(kyc.getKycStatus()))
+                .orElse(false);
+
+        if (!kycVerified) {
+            throw new IllegalStateException(
+                    "Your KYC must be approved before applying for an account."
+            );
+        }
+
+        String accountType = customer.getAccountType();
+
+        if (accountType == null || accountType.trim().isEmpty()) {
+            throw new IllegalStateException(
+                    "Your selected account type could not be found."
+            );
+        }
+
+        transactionPinService.verifyTransactionPin(userId, pin);
+
+        Long existingApplicationId =
+                applicationRepository.findExistingOnboardingApplication(
+                        customer.getCustomerId(),
+                        accountType.trim().toUpperCase(Locale.ROOT)
+                ).orElse(null);
+
+        if (existingApplicationId != null) {
+            return existingApplicationId;
+        }
+
+        AccountApplicationRequest request = new AccountApplicationRequest();
+
+        request.setAccountType(accountType);
+        request.setPin(pin);
+        request.setFullName(customer.getFullName());
+        request.setPhone(customer.getPhone());
+        request.setAddress(customer.getAddress());
+
+        return submitApplication(userId, request);
+    }
 }
