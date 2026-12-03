@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/transactions/pin")
@@ -27,7 +28,7 @@ public class TransactionPinController {
 
     @PostMapping("/setup")
     public String setupPin(
-            @RequestBody TransactionPinRequest request,
+            @Valid @RequestBody TransactionPinRequest request,
             Authentication authentication) {
 
         Long userId = getAuthenticatedUserId(authentication);

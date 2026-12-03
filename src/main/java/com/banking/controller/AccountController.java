@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/accounts")
@@ -39,7 +40,7 @@ public class AccountController {
     // Submit an account application after PIN and customer-detail verification
     @PostMapping("/apply")
     public Map<String, Object> submitApplication(
-            @RequestBody AccountApplicationRequest request,
+            @Valid @RequestBody AccountApplicationRequest request,
             Authentication authentication) {
 
         AppUser user = appUserRepository.findByUsername(authentication.getName())
