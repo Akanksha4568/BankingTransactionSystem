@@ -1,9 +1,13 @@
+
 package com.banking.testdata;
 
 import com.banking.model.AppUser;
 import com.banking.model.Customer;
+import com.banking.model.Account;
+
 import com.banking.repository.AppUserRepository;
 import com.banking.repository.CustomerRepository;
+import com.banking.repository.AccountRepository;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -12,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -27,15 +32,18 @@ public class TestDataGenerator implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final AppUserRepository appUserRepository;
     private final CustomerRepository customerRepository;
+    private final AccountRepository accountRepository;
 
     public TestDataGenerator(
             PasswordEncoder passwordEncoder,
             AppUserRepository appUserRepository,
-            CustomerRepository customerRepository) {
+            CustomerRepository customerRepository,
+            AccountRepository accountRepository) {
 
         this.passwordEncoder = passwordEncoder;
         this.appUserRepository = appUserRepository;
         this.customerRepository = customerRepository;
+        this.accountRepository = accountRepository;
     }
 
     @Override
@@ -82,9 +90,11 @@ public class TestDataGenerator implements CommandLineRunner {
 
                 user.setUsername(testUser.username);
                 user.setEmail(testUser.email());
+
                 user.setPasswordHash(
                         passwordEncoder.encode(testUser.password)
                 );
+
                 user.setRole("USER");
                 user.setActive(true);
 
@@ -116,10 +126,97 @@ public class TestDataGenerator implements CommandLineRunner {
             }
         }
 
+        int createdAccounts = seedAccounts();
+
+        System.out.println("--------------------------------------");
+        System.out.println("TEST DATA GENERATION SUMMARY");
+        System.out.println("--------------------------------------");
         System.out.println("New test users: " + createdUsers);
         System.out.println("New customer profiles: " + createdCustomers);
+        System.out.println("New test accounts: " + createdAccounts);
         System.out.println("Existing matching records were reused.");
         System.out.println("--------------------------------------");
+    }
+
+    private int seedAccounts() {
+
+        int createdAccounts = 0;
+
+        List<TestUser> users = getTestUsers();
+
+        for (int i = 0; i < users.size(); i++) {
+
+            TestUser testUser = users.get(i);
+
+            Optional<AppUser> appUser =
+                    appUserRepository.findByUsername(testUser.username);
+
+            if (!appUser.isPresent()) {
+                continue;
+            }
+
+            Optional<Customer> customer =
+                    customerRepository.findByUserId(
+                            appUser.get().getUserId()
+                    );
+
+            if (!customer.isPresent()) {
+                continue;
+            }
+
+            Long customerId = customer.get().getCustomerId();
+
+            int accountsForCustomer = i < 10 ? 2 : 1;
+
+            for (int j = 1; j <= accountsForCustomer; j++) {
+
+                int accountNumberIndex = (i * 2) + j;
+
+                String accountNumber = String.format(
+                        "NSBTEST%010d",
+                        accountNumberIndex
+                );
+
+                Optional<Account> existingAccount =
+                        accountRepository.findByAccountNumber(accountNumber);
+
+                if (existingAccount.isPresent()) {
+                    continue;
+                }
+
+                Account account = new Account();
+
+                account.setCustomerId(customerId);
+                account.setAccountNumber(accountNumber);
+
+                if (j == 1) {
+                    account.setAccountType("SAVINGS");
+                } else {
+                    account.setAccountType("CURRENT");
+                }
+
+                BigDecimal balance = new BigDecimal(
+                        5000 + (i * 2500) + (j * 1000)
+                );
+
+                account.setBalance(balance);
+                account.setCurrency("INR");
+
+                if (i % 10 == 8) {
+                    account.setStatus("FROZEN");
+                } else if (i % 10 == 9) {
+                    account.setStatus("CLOSED");
+                } else {
+                    account.setStatus("ACTIVE");
+                }
+
+                accountRepository.save(account);
+
+                createdAccounts++;
+            }
+        }
+
+        return createdAccounts;
     }
 
     private List<TestUser> getTestUsers() {
