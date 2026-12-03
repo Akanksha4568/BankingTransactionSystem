@@ -64,6 +64,9 @@ Transaction processing uses a bounded `ThreadPoolExecutor` backed by an `ArrayBl
 
 Transfers lock accounts in deterministic account-ID order to reduce deadlock risk.
 
+The database relationships are documented in the [Entity Relationship Diagram](docs/er-diagram.md).
+The system architecture is available in [Architecture Diagram](docs/architecture.md).
+
 ## Project Structure
 
 ```text
@@ -78,6 +81,7 @@ banking-transaction-system/
 ├── docs/
 │   ├── architecture.md
 │   ├── design-decisions.md
+│   ├── er-diagram.md
 │   └── performance-analysis.md
 ├── frontend/
 │   ├── src/
