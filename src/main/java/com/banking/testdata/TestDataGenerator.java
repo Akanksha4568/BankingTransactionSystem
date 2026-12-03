@@ -134,6 +134,7 @@ public class TestDataGenerator implements CommandLineRunner {
 
         int createdAccounts = seedAccounts();
         int createdKycRecords = seedKycRecords();
+        int createdApplications = seedAccountApplications();
         int createdTransactions = seedTransactions();
 
         System.out.println("--------------------------------------");
@@ -143,6 +144,7 @@ public class TestDataGenerator implements CommandLineRunner {
         System.out.println("New customer profiles: " + createdCustomers);
         System.out.println("New test accounts: " + createdAccounts);
         System.out.println("New KYC records: " + createdKycRecords);
+        System.out.println("New account applications: " + createdApplications);
         System.out.println("New transactions: " + createdTransactions);
         System.out.println("Existing matching records were reused.");
         System.out.println("--------------------------------------");
@@ -397,6 +399,171 @@ public class TestDataGenerator implements CommandLineRunner {
         }
 
         return createdRecords;
+    }
+
+    // --------------------------------------------------
+    // ACCOUNT APPLICATION GENERATION
+    // --------------------------------------------------
+
+    private int seedAccountApplications() {
+
+        int createdApplications = 0;
+
+        Long adminId = getTestAdminId();
+
+        // Six PENDING applications.
+        // Four UNDER_REVIEW applications.
+        // Four APPROVED applications.
+        // Four REJECTED applications.
+
+        int[] userIndexes = {
+                0, 1, 8, 9, 10, 11,
+                2, 3, 4, 5,
+                6, 7, 16, 17,
+                12, 13, 14, 15
+        };
+
+        String[] statuses = {
+                "PENDING", "PENDING", "PENDING",
+                "PENDING", "PENDING", "PENDING",
+                "UNDER_REVIEW", "UNDER_REVIEW",
+                "UNDER_REVIEW", "UNDER_REVIEW",
+                "APPROVED", "APPROVED", "APPROVED", "APPROVED",
+                "REJECTED", "REJECTED", "REJECTED", "REJECTED"
+        };
+
+        String[] accountTypes = {
+                "CURRENT", "CURRENT",
+                "SAVINGS", "SAVINGS", "SAVINGS", "SAVINGS",
+                "CURRENT", "CURRENT", "CURRENT", "CURRENT",
+                "SAVINGS", "SAVINGS", "SAVINGS", "SAVINGS",
+                "SAVINGS", "SAVINGS", "SAVINGS", "SAVINGS"
+        };
+
+        String[] rejectionReasons = {
+                null, null, null, null, null, null,
+                null, null, null, null,
+                null, null, null, null,
+                "KYC documents could not be verified.",
+                "Submitted identity document was rejected.",
+                "Address proof is incomplete.",
+                "Additional identity verification is required."
+        };
+
+        List<TestUser> users = getTestUsers();
+
+        for (int i = 0; i < userIndexes.length; i++) {
+
+            TestUser testUser = users.get(userIndexes[i]);
+
+            List<Map<String, Object>> customerRows =
+                    jdbcTemplate.queryForList(
+                            "SELECT c.customer_id, k.kyc_status " +
+                                    "FROM customer c " +
+                                    "JOIN app_user u ON u.user_id = c.user_id " +
+                                    "LEFT JOIN customer_kyc k " +
+                                    "ON k.customer_id = c.customer_id " +
+                                    "WHERE u.username = ?",
+                            testUser.username
+                    );
+
+            if (customerRows.isEmpty()) {
+                System.out.println(
+                        "Skipping application: customer not found for "
+                                + testUser.username
+                );
+                continue;
+            }
+
+            Map<String, Object> customerRow = customerRows.get(0);
+
+            Long customerId =
+                    ((Number) customerRow.get("customer_id")).longValue();
+
+            String kycStatus =
+                    (String) customerRow.get("kyc_status");
+
+            String status = statuses[i];
+            String accountType = accountTypes[i];
+            String rejectionReason = rejectionReasons[i];
+
+            if ("APPROVED".equals(status)
+                    && !"VERIFIED".equals(kycStatus)) {
+
+                System.out.println(
+                        "Skipping approved application because KYC "
+                                + "is not verified: " + testUser.username
+                );
+                continue;
+            }
+
+            Integer accountCount = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM account " +
+                            "WHERE customer_id = ? AND account_type = ?",
+                    Integer.class,
+                    customerId,
+                    accountType
+            );
+
+            if (accountCount == null || accountCount == 0) {
+                System.out.println(
+                        "Skipping application: matching account type "
+                                + "not found for " + testUser.username
+                );
+                continue;
+            }
+
+            Integer existingCount = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM account_application " +
+                            "WHERE customer_id = ? AND account_type = ?",
+                    Integer.class,
+                    customerId,
+                    accountType
+            );
+
+            if (existingCount != null && existingCount > 0) {
+                continue;
+            }
+
+            Long reviewedBy = null;
+            LocalDateTime reviewedAt = null;
+
+            if ("UNDER_REVIEW".equals(status)
+                    || "APPROVED".equals(status)
+                    || "REJECTED".equals(status)) {
+
+                reviewedBy = adminId;
+            }
+
+            if ("APPROVED".equals(status)
+                    || "REJECTED".equals(status)) {
+
+                reviewedAt = LocalDateTime.now().minusDays(2 + i);
+            }
+
+            LocalDateTime submittedAt =
+                    LocalDateTime.now().minusDays(5 + i);
+
+            jdbcTemplate.update(
+                    "INSERT INTO account_application (" +
+                            "customer_id, account_type, status, " +
+                            "reviewed_by, rejection_reason, " +
+                            "submitted_at, reviewed_at" +
+                            ") VALUES (?, ?, ?, ?, ?, ?, ?)",
+
+                    customerId,
+                    accountType,
+                    status,
+                    reviewedBy,
+                    rejectionReason,
+                    submittedAt,
+                    reviewedAt
+            );
+
+            createdApplications++;
+        }
+
+        return createdApplications;
     }
 
     // --------------------------------------------------
@@ -877,7 +1044,7 @@ public class TestDataGenerator implements CommandLineRunner {
 
         if (adminIds.isEmpty()) {
             throw new IllegalStateException(
-                    "An existing ADMIN user is required to seed reviewed KYC records."
+                    "An existing ADMIN user is required to seed reviewed records."
             );
         }
 
