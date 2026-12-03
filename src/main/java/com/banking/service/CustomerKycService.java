@@ -1,12 +1,10 @@
 
 package com.banking.service;
 
-import com.banking.model.AppUser;
 import com.banking.model.Customer;
 import com.banking.model.CustomerKyc;
 import com.banking.model.KycSubmissionAccessDetails;
 import com.banking.dto.request.KycSubmissionRequest;
-import com.banking.repository.AppUserRepository;
 import com.banking.repository.CustomerKycRepository;
 import com.banking.repository.CustomerRepository;
 
@@ -33,23 +31,17 @@ public class CustomerKycService {
     private final KycDocumentStorageService documentStorageService;
     private final KycSubmissionAccessService kycAccessService;
     private final CustomerRepository customerRepository;
-    private final AppUserRepository appUserRepository;
-    private final EmailService emailService;
 
     public CustomerKycService(
             CustomerKycRepository kycRepository,
             KycDocumentStorageService documentStorageService,
             KycSubmissionAccessService kycAccessService,
-            CustomerRepository customerRepository,
-            AppUserRepository appUserRepository,
-            EmailService emailService) {
+            CustomerRepository customerRepository) {
 
         this.kycRepository = kycRepository;
         this.documentStorageService = documentStorageService;
         this.kycAccessService = kycAccessService;
         this.customerRepository = customerRepository;
-        this.appUserRepository = appUserRepository;
-        this.emailService = emailService;
     }
 
     @Transactional
@@ -123,15 +115,10 @@ public class CustomerKycService {
                         "Customer profile not found."
                 ));
 
-        AppUser user = appUserRepository.findById(customer.getUserId())
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Applicant user not found."
-                ));
-
-        // Send confirmation only after application submission.
-        emailService.sendApplicationSubmittedEmail(
-                user.getEmail(),
-                user.getUsername()
+        customer.setAccountType(accountType.trim().toUpperCase());
+        customerRepository.updateAccountType(
+                customer.getCustomerId(),
+                customer.getAccountType()
         );
 
         return savedKyc;

@@ -39,6 +39,8 @@ import org.springframework.http.ResponseEntity;
 
 import com.banking.model.CustomerKyc;
 import com.banking.repository.CustomerKycRepository;
+import com.banking.repository.CustomerRepository;
+import com.banking.service.EmailService;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -54,6 +56,8 @@ public class AdminController {
     private final AppUserRepository appUserRepository;
     private final CustomerKycRepository customerKycRepository;
     private final KycDocumentStorageService kycDocumentStorageService;
+    private final CustomerRepository customerRepository;
+    private final EmailService emailService;
 
     public AdminController(
             AccountService accountService,
@@ -65,7 +69,9 @@ public class AdminController {
             AccountApplicationService accountApplicationService,
             AppUserRepository appUserRepository,
             CustomerKycRepository customerKycRepository,
-            KycDocumentStorageService kycDocumentStorageService) {
+            KycDocumentStorageService kycDocumentStorageService,
+            CustomerRepository customerRepository,
+            EmailService emailService) {
 
         this.accountService = accountService;
         this.failedTransactionRepository = failedTransactionRepository;
@@ -77,6 +83,8 @@ public class AdminController {
         this.appUserRepository = appUserRepository;
         this.customerKycRepository = customerKycRepository;
         this.kycDocumentStorageService = kycDocumentStorageService;
+        this.customerRepository = customerRepository;
+        this.emailService = emailService;
     }
 
     @GetMapping("/accounts")
@@ -241,6 +249,29 @@ public class AdminController {
                     "Pending KYC application not found."
             );
         }
+
+        CustomerKyc kyc = customerKycRepository.findById(kycId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "KYC application not found."
+                ));
+
+        Customer customer = customerRepository.findById(kyc.getCustomerId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Customer profile not found."
+                ));
+
+        AppUser applicant = appUserRepository.findById(customer.getUserId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Applicant user not found."
+                ));
+
+        emailService.sendKycApprovedEmail(
+                applicant.getEmail(),
+                applicant.getUsername()
+        );
 
         Map<String, String> response = new HashMap<>();
         response.put("message", "KYC verified successfully.");

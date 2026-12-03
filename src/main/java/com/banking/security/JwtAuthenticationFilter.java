@@ -77,23 +77,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (jwtService.isTokenValid(jwt, userDetails.getUsername())
                     && userDetails.isEnabled()) {
 
-                if (jwtService.isTemporaryPasswordToken(jwt)) {
-
-                    boolean isPasswordChangeRequest =
-                            "/api/auth/change-temporary-password".equals(
-                                    request.getServletPath()
-                            )
-                                    && "POST".equalsIgnoreCase(request.getMethod());
-
-                    if (!isPasswordChangeRequest) {
-                        response.sendError(
-                                HttpServletResponse.SC_FORBIDDEN,
-                                "Please change your temporary password before accessing banking services."
-                        );
-                        return;
-                    }
-                }
-
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
                                 userDetails,

@@ -44,25 +44,6 @@ public class JwtService {
                 .compact();
     }
 
-    public String generateTemporaryPasswordToken(AppUser user) {
-
-        Date currentDate = new Date();
-
-        Date expiryDate = new Date(
-                currentDate.getTime() + (5 * 60 * 1000)
-        );
-
-        return Jwts.builder()
-                .subject(user.getUsername())
-                .claim("userId", user.getUserId())
-                .claim("role", user.getRole())
-                .claim("mustChangePassword", true)
-                .issuedAt(currentDate)
-                .expiration(expiryDate)
-                .signWith(getSigningKey())
-                .compact();
-    }
-
     // Extract username from token
     public String extractUsername(String token) {
 
@@ -72,18 +53,6 @@ public class JwtService {
                 .parseSignedClaims(token)
                 .getPayload()
                 .getSubject();
-    }
-
-    public boolean isTemporaryPasswordToken(String token) {
-
-        return Boolean.TRUE.equals(
-                Jwts.parser()
-                        .verifyWith(getSigningKey())
-                        .build()
-                        .parseSignedClaims(token)
-                        .getPayload()
-                        .get("mustChangePassword", Boolean.class)
-        );
     }
 
     // Validate token

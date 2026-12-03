@@ -106,101 +106,66 @@ export default function AdminKyc() {
     );
   };
 
-  const handleVerifyKyc = async (kycId, customerId) => {
-    const application =
-      getPendingApplicationForCustomer(customerId);
-
-    if (!application) {
-      setError(
-        "No pending account application found for this customer."
-      );
-      return;
-    }
-
-    const confirmed = window.confirm(
-      "Verify this customer's KYC and approve their account application?"
-    );
-
-    if (!confirmed) return;
-
-    const remarks = window.prompt(
-      "Enter verification remarks (optional):"
-    );
-
-    if (remarks === null) return;
-
-    try {
-      setKycActionLoading(true);
-      setError("");
-      setMessage("");
-
-      await verifyKyc(kycId, remarks.trim());
-
-      const response = await approveApplication(
-        application.applicationId
+    const handleVerifyKyc = async (kycId) => {
+      const confirmed = window.confirm(
+        "Are you sure you want to verify this customer's KYC?"
       );
 
-      setMessage(
-        response?.message ||
-          "KYC verified and account application approved successfully."
+      if (!confirmed) return;
+
+      const verificationRemarks = window.prompt(
+        "Enter verification remarks (optional):"
       );
 
-      await loadKycData();
-    } catch (err) {
-      setError(getErrorMessage(err));
-      await loadKycData();
-    } finally {
-      setKycActionLoading(false);
-    }
-  };
+      if (verificationRemarks === null) return;
 
-  const handleRejectKyc = async (kycId, customerId) => {
-    const application =
-      getPendingApplicationForCustomer(customerId);
+      try {
+        setKycActionLoading(true);
+        setError("");
+        setMessage("");
 
-    if (!application) {
-      setError(
-        "No pending account application found for this customer."
-      );
-      return;
-    }
+        await verifyKyc(kycId, verificationRemarks.trim());
 
-    const reason = window.prompt(
-      "Please enter the reason for rejecting this application:"
-    );
+        setMessage("KYC verified successfully.");
 
-    if (reason === null) return;
+        await loadKycData();
+      } catch (err) {
+        setError(getErrorMessage(err));
+        await loadKycData();
+      } finally {
+        setKycActionLoading(false);
+      }
+    };
 
-    if (!reason.trim()) {
-      setError("Rejection reason cannot be empty.");
-      return;
-    }
-
-    try {
-      setKycActionLoading(true);
-      setError("");
-      setMessage("");
-
-      await rejectKyc(kycId, reason.trim());
-
-      const response = await rejectApplication(
-        application.applicationId,
-        reason.trim()
+    const handleRejectKyc = async (kycId) => {
+      const reason = window.prompt(
+        "Please enter the reason for rejecting this KYC:"
       );
 
-      setMessage(
-        response?.message ||
-          "KYC and account application rejected successfully."
-      );
+      if (reason === null) return;
 
-      await loadKycData();
-    } catch (err) {
-      setError(getErrorMessage(err));
-      await loadKycData();
-    } finally {
-      setKycActionLoading(false);
-    }
-  };
+      if (!reason.trim()) {
+        setError("Rejection remarks are required.");
+        return;
+      }
+
+      try {
+        setKycActionLoading(true);
+        setError("");
+        setMessage("");
+
+        await rejectKyc(kycId, reason.trim());
+
+        setMessage("KYC rejected successfully.");
+
+        await loadKycData();
+      } catch (err) {
+        setError(getErrorMessage(err));
+        await loadKycData();
+      } finally {
+        setKycActionLoading(false);
+      }
+    };
 
   const handleApproveApplication = async (applicationId) => {
     const confirmed = window.confirm(
@@ -666,20 +631,9 @@ export default function AdminKyc() {
                             <button
                               type="button"
                               className="application-action-btn approve-btn"
-                              disabled={
-                                kycActionLoading || !application
-                              }
-                              onClick={() =>
-                                handleVerifyKyc(
-                                  kyc.kycId,
-                                  kyc.customerId
-                                )
-                              }
-                              title={
-                                !application
-                                  ? "No pending application found"
-                                  : "Verify KYC and approve account"
-                              }
+                              disabled={kycActionLoading}
+                              onClick={() => handleVerifyKyc(kyc.kycId)}
+                              title="Verify KYC"
                             >
                               <CheckCircle size={15} />
                               Approve
@@ -688,20 +642,9 @@ export default function AdminKyc() {
                             <button
                               type="button"
                               className="application-action-btn reject-btn"
-                              disabled={
-                                kycActionLoading || !application
-                              }
-                              onClick={() =>
-                                handleRejectKyc(
-                                  kyc.kycId,
-                                  kyc.customerId
-                                )
-                              }
-                              title={
-                                !application
-                                  ? "No pending application found"
-                                  : "Reject KYC and account application"
-                              }
+                              disabled={kycActionLoading}
+                              onClick={() => handleRejectKyc(kyc.kycId)}
+                              title="Reject KYC"
                             >
                               <XCircle size={15} />
                               Reject

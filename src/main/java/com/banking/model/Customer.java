@@ -10,6 +10,7 @@ public class Customer {
     private String phone;
     private String address;
     private LocalDateTime createdAt;
+    private String accountType;
 
     public Customer() {
     }
@@ -52,6 +53,14 @@ public class Customer {
 
     public void setAddress(String address) {
         this.address = address;
+    }
+
+    public String getAccountType() {
+        return accountType;
+    }
+
+    public void setAccountType(String accountType) {
+        this.accountType = accountType;
     }
 
     public LocalDateTime getCreatedAt() {

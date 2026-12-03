@@ -23,7 +23,6 @@ import SetupPassword from "./pages/SetupPassword";
 import TransactionForm from "./components/TransactionForm";
 
 import SubmitKyc from "./pages/SubmitKyc";
-import ChangeTemporaryPassword from "./pages/ChangeTemporaryPassword";
 
 import {
   depositRequest,
@@ -35,16 +34,6 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-
-      <Route
-        path="/change-temporary-password"
-        element={
-          <ProtectedRoute allowTemporaryPassword={true}>
-            <ChangeTemporaryPassword />
-          </ProtectedRoute>
-        }
-      />
-
       <Route path="/register" element={<Register />} />
       <Route path="/setup-password" element={<SetupPassword />} />
       <Route path="/submit-kyc" element={<SubmitKyc />} />

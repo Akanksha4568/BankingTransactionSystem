@@ -1,3 +1,4 @@
+
 package com.banking.dto.response;
 
 public class LoginResponse {
@@ -6,7 +7,6 @@ public class LoginResponse {
     private String username;
     private String role;
     private String token;
-    private boolean mustChangePassword;
 
     public LoginResponse() {}
 
@@ -14,14 +14,12 @@ public class LoginResponse {
             Long userId,
             String username,
             String role,
-            String token,
-            boolean mustChangePassword) {
+            String token) {
 
         this.userId = userId;
         this.username = username;
         this.role = role;
         this.token = token;
-        this.mustChangePassword = mustChangePassword;
     }
 
     public Long getUserId() {
@@ -38,9 +36,5 @@ public class LoginResponse {
 
     public String getToken() {
         return token;
-    }
-
-    public boolean isMustChangePassword() {
-        return mustChangePassword;
     }
 }

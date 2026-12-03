@@ -73,30 +73,6 @@ public class EmailService {
         sendEmail(recipient, subject, body);
     }
 
-    public void sendTemporaryPasswordEmail(
-            String recipient,
-            String username,
-            String temporaryPassword) {
-
-        String subject = "Northstar Bank - Your Account Has Been Approved";
-
-        String body = "Hello " + username + ",\n\n"
-                + "Congratulations! Your bank account application "
-                + "has been approved.\n\n"
-                + "Your temporary login credentials are:\n\n"
-                + "Username: " + username + "\n"
-                + "Temporary Password: " + temporaryPassword + "\n\n"
-                + "This password is valid for 24 hours and can only be used once.\n\n"
-                + "Please log in using these credentials. You will be required "
-                + "to create a new permanent password before accessing "
-                + "your banking services.\n\n"
-                + "Do not share these credentials with anyone.\n\n"
-                + "Regards,\n"
-                + "Northstar Bank";
-
-        sendEmail(recipient, subject, body);
-    }
-
     public void sendAdditionalAccountApprovedEmail(
             String recipient,
             String username,
@@ -183,5 +159,28 @@ public class EmailService {
                 + "Northstar Bank";
 
         sendEmail(recipient, subject, body);
+    }
+    public void sendKycApprovedEmail(String recipient, String username) {
+
+        String subject = "Northstar Bank - KYC Verification Approved";
+
+        String body = "Hello " + username + ",\n\n"
+                + "Congratulations! Your KYC documents have been "
+                + "successfully verified and approved.\n\n"
+                + "You can now proceed with setting up your transaction PIN "
+                + "and completing your bank account application.\n\n"
+                + "Thank you for choosing Northstar Bank.\n\n"
+                + "Regards,\n"
+                + "Northstar Bank";
+
+        try {
+            sendEmail(recipient, subject, body);
+        } catch (MailException exception) {
+            logger.error(
+                    "KYC approval email could not be sent to {}",
+                    recipient,
+                    exception
+            );
+        }
     }
 }

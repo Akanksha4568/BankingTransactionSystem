@@ -25,7 +25,6 @@ public class AccountApplicationService {
     private final CustomerRepository customerRepository;
     private final AccountService accountService;
     private final AppUserRepository appUserRepository;
-    private final TemporaryPasswordService temporaryPasswordService;
     private final EmailService emailService;
     private final CustomerKycRepository customerKycRepository;
     private final TransactionPinService transactionPinService;
@@ -35,7 +34,6 @@ public class AccountApplicationService {
             CustomerRepository customerRepository,
             AccountService accountService,
             AppUserRepository appUserRepository,
-            TemporaryPasswordService temporaryPasswordService,
             EmailService emailService,
             CustomerKycRepository customerKycRepository,
             TransactionPinService transactionPinService) {
@@ -44,7 +42,6 @@ public class AccountApplicationService {
         this.customerRepository = customerRepository;
         this.accountService = accountService;
         this.appUserRepository = appUserRepository;
-        this.temporaryPasswordService = temporaryPasswordService;
         this.emailService = emailService;
         this.customerKycRepository = customerKycRepository;
         this.transactionPinService = transactionPinService;

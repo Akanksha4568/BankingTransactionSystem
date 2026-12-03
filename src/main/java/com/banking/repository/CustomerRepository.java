@@ -27,6 +27,7 @@ public class CustomerRepository {
         customer.setFullName(rs.getString("full_name"));
         customer.setPhone(rs.getString("phone"));
         customer.setAddress(rs.getString("address"));
+        customer.setAccountType(rs.getString("account_type"));
         customer.setCreatedAt(
                 rs.getTimestamp("created_at").toLocalDateTime()
         );
@@ -75,7 +76,9 @@ public class CustomerRepository {
 
     public Customer save(Customer customer) {
 
-        String sql = "INSERT INTO customer (user_id, full_name, phone, address) VALUES (?, ?, ?, ?) RETURNING customer_id";
+        String sql = "INSERT INTO customer " +
+                "(user_id, full_name, phone, address, account_type) " +
+                "VALUES (?, ?, ?, ?, ?) RETURNING customer_id";
 
         Long customerId = jdbcTemplate.queryForObject(
                 sql,
@@ -83,7 +86,8 @@ public class CustomerRepository {
                 customer.getUserId(),
                 customer.getFullName(),
                 customer.getPhone(),
-                customer.getAddress()
+                customer.getAddress(),
+                customer.getAccountType()
         );
 
         customer.setCustomerId(customerId);
@@ -99,6 +103,13 @@ public class CustomerRepository {
                 sql,
                 customerRowMapper
         );
+    }
+
+    public void updateAccountType(Long customerId, String accountType) {
+
+        String sql = "UPDATE customer SET account_type = ? WHERE customer_id = ?";
+
+        jdbcTemplate.update(sql, accountType, customerId);
     }
 
 }

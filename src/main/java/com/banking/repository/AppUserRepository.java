@@ -30,23 +30,6 @@ public class AppUserRepository {
         user.setRole(rs.getString("role"));
         user.setActive(rs.getBoolean("is_active"));
 
-        user.setMustChangePassword(
-                rs.getBoolean("must_change_password")
-        );
-
-        user.setTemporaryPasswordUsed(
-                rs.getBoolean("temporary_password_used")
-        );
-
-        Timestamp temporaryExpiry =
-                rs.getTimestamp("temporary_password_expires_at");
-
-        user.setTemporaryPasswordExpiresAt(
-                temporaryExpiry == null
-                        ? null
-                        : temporaryExpiry.toLocalDateTime()
-        );
-
         Timestamp createdAt = rs.getTimestamp("created_at");
 
         user.setCreatedAt(
@@ -94,9 +77,8 @@ public class AppUserRepository {
 
     public Long save(AppUser user) {
         String sql = "INSERT INTO app_user " +
-                "(username, email, password_hash, role, is_active, " +
-                "must_change_password, temporary_password_expires_at) " +
-                "VALUES (?, ?, ?, ?, ?, FALSE, NULL) " +
+                "(username, email, password_hash, role, is_active) " +
+                "VALUES (?, ?, ?, ?, ?) " +
                 "RETURNING user_id";
 
         return jdbcTemplate.queryForObject(
@@ -110,44 +92,9 @@ public class AppUserRepository {
         );
     }
 
-    public void setTemporaryPassword(
-            Long userId,
-            String passwordHash,
-            java.time.LocalDateTime expiresAt) {
-
-        String sql = "UPDATE app_user SET password_hash = ?, " +
-                "must_change_password = TRUE, " +
-                "temporary_password_expires_at = ?, " +
-                "temporary_password_used = FALSE, " +
-                "is_active = TRUE WHERE user_id = ?";
-
-        jdbcTemplate.update(
-                sql,
-                passwordHash,
-                Timestamp.valueOf(expiresAt),
-                userId
-        );
-    }
-
-    public boolean claimTemporaryPasswordLogin(Long userId) {
-        String sql = "UPDATE app_user " +
-                "SET temporary_password_used = TRUE " +
-                "WHERE user_id = ? " +
-                "AND must_change_password = TRUE " +
-                "AND temporary_password_used = FALSE " +
-                "AND temporary_password_expires_at > CURRENT_TIMESTAMP";
-
-        int updatedRows = jdbcTemplate.update(sql, userId);
-
-        return updatedRows == 1;
-    }
-
     public void updatePasswordAndActivate(Long userId, String passwordHash) {
         String sql = "UPDATE app_user SET password_hash = ?, " +
-                "is_active = TRUE, " +
-                "must_change_password = FALSE, " +
-                "temporary_password_expires_at = NULL, " +
-                "temporary_password_used = FALSE " +
+                "is_active = TRUE " +
                 "WHERE user_id = ?";
 
         jdbcTemplate.update(sql, passwordHash, userId);

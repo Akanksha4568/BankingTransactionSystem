@@ -46,9 +46,7 @@ export default function Login() {
 
      signIn(data);
 
-     if (data.mustChangePassword === true) {
-       navigate("/change-temporary-password", { replace: true });
-     } else if (data.role === "ADMIN") {
+     if (data.role === "ADMIN") {
        navigate("/admin", { replace: true });
      } else {
        navigate("/", { replace: true });

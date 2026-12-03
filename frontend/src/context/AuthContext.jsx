@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useMemo, useState } from 'react';
 
 const AuthContext = createContext(null);
@@ -23,7 +24,6 @@ export function AuthProvider({ children }) {
       userId: response.userId,
       username: response.username,
       role: response.role,
-      mustChangePassword: response.mustChangePassword === true,
     };
 
     setUser(nextUser);
@@ -46,11 +46,15 @@ export function AuthProvider({ children }) {
       token,
       signIn,
       signOut,
-      mustChangePassword: user?.mustChangePassword === true,
     }),
     [user, token]
   );
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {
