@@ -39,10 +39,8 @@ export async function setupTransactionPin(pin, confirmPin) {
   });
   return data;
 }
-
 // Transaction history
 export async function historyRequest({
-  userId,
   accountId,
   page = 0,
   size = 10,
@@ -51,7 +49,6 @@ export async function historyRequest({
 }) {
   const { data } = await api.get('/api/transactions/history', {
     params: {
-      userId,
       accountId,
       page,
       size,

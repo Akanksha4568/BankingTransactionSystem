@@ -123,7 +123,6 @@ export default function TransactionHistory() {
 
       try {
         const result = await historyRequest({
-          userId: user.userId,
           accountId: Number(accountId),
           page,
           size: 10,

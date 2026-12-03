@@ -1,49 +1,141 @@
-# Banking Transaction System – React frontend
+# Banking Transaction System – React Frontend
 
-React + Vite frontend for the existing Spring Boot banking backend.
+React + Vite frontend for the Banking Transaction System, integrated with the Spring Boot backend.
 
-## Run locally
+## Technology Stack
 
-1. Install Node.js (LTS).
-2. Extract this folder.
-3. Open a terminal in this folder.
-4. Run:
+- React
+- Vite
+- React Router
+- Axios
+- JavaScript
+- CSS
+
+## Prerequisites
+
+- Node.js (LTS)
+- npm
+- Banking Transaction System backend
+
+## Run Locally
+
+1. Open a terminal in the `frontend` directory.
+2. Install dependencies:
 
 ```bash
 npm install
 ```
 
-5. Copy `.env.example` to `.env` (or create `.env`) and set:
+3. Copy `.env.example` to `.env`, or create `.env` with:
 
 ```env
 VITE_API_BASE_URL=http://localhost:8080
 ```
 
-6. Start the frontend:
+4. Start the development server:
 
 ```bash
 npm run dev
 ```
 
-Open the URL printed by Vite, normally http://localhost:5173.
+5. Open the URL printed by Vite, normally:
 
-## Backend integration
+`http://localhost:5173`
 
-The frontend is configured for these known backend routes:
+## Backend Integration
 
-- `POST /api/auth/login`
-- `POST /api/auth/register` (confirm this route against your controller)
-- `POST /api/transactions/deposit`
-- `POST /api/transactions/withdraw`
-- `POST /api/transactions/transfer`
-- `GET /api/transactions/history`
+The frontend communicates with the Spring Boot backend through Axios.
 
-The history request uses `userId`, `accountId`, `page`, and `size`.
+### Authentication and Registration
 
-Account listing/details endpoints were not present in the supplied project ZIP. To avoid inventing an endpoint, this starter asks the user to enter their account ID where required. The dashboard shows transaction history and account activity using the existing history API.
+- `POST /api/auth/register` – Submit registration details and request an email OTP.
+- `POST /api/auth/verify-otp` – Verify the registration OTP.
+- `POST /api/auth/login` – Authenticate a user.
+- `POST /api/auth/setup-password` – Set a password.
+- `POST /api/auth/change-temporary-password` – Change a temporary password.
 
-If your backend uses a different registration path or payload, update `src/api/auth.js`. If CORS blocks the browser, configure Spring Boot to allow the Vite origin `http://localhost:5173`.
+### KYC
 
-## Authentication note
+- `POST /api/kyc/submit` – Submit KYC details and identity/address documents.
 
-This starter stores the JWT in `sessionStorage` and sends it as `Authorization: Bearer <token>`. For production banking software, prefer secure HttpOnly cookies and derive the user identity from the authenticated server-side principal. The current backend request contracts discussed during development also include `userId`; this frontend sends the logged-in user's returned ID to match that contract.
+The KYC request uses multipart form data and includes the `X-KYC-Token` header.
+
+### Account Operations
+
+- `GET /api/accounts/my-accounts` – Retrieve accounts belonging to the logged-in user.
+- `POST /api/accounts/apply` – Submit a new account application.
+- `POST /api/accounts/recipient-lookup` – Find a recipient using their registered phone number.
+
+### Transaction Operations
+
+- `POST /api/transactions/deposit` – Deposit funds.
+- `POST /api/transactions/withdraw` – Withdraw funds.
+- `POST /api/transactions/transfer` – Transfer funds.
+- `GET /api/transactions/history` – Retrieve transaction history.
+- `GET /api/transactions/pin/status` – Check transaction PIN status.
+- `POST /api/transactions/pin/setup` – Create a transaction PIN.
+
+The transaction-history request supports these query parameters:
+
+- `userId`
+- `accountId`
+- `page`
+- `size`
+- `transactionType`
+- `status`
+
+### Admin Portal
+
+The frontend admin API integrates with the following endpoints.
+
+**Dashboard and monitoring**
+
+- `GET /api/admin/accounts`
+- `GET /api/admin/customers`
+- `GET /api/admin/statistics`
+- `GET /api/admin/transactions`
+- `GET /api/admin/failed-transactions`
+
+**Account applications**
+
+- `GET /api/admin/applications`
+- `GET /api/admin/applications/pending`
+- `POST /api/admin/applications/{applicationId}/approve`
+- `POST /api/admin/applications/{applicationId}/reject`
+
+**KYC management**
+
+- `GET /api/admin/kyc/pending`
+- `POST /api/admin/kyc/{kycId}/verify`
+- `POST /api/admin/kyc/{kycId}/reject`
+- `GET /api/admin/kyc/{kycId}/documents/{documentType}`
+
+**Reports**
+
+- `GET /api/admin/reports/top-accounts`
+- `GET /api/admin/reports/failed-by-reason`
+- `GET /api/admin/reports/daily-amount-by-type`
+- `GET /api/admin/reports/accounts-over-threshold`
+- `GET /api/admin/reports/customers/{customerId}/transactions`
+
+## Authentication
+
+The Axios client automatically reads the JWT from browser `sessionStorage` using the key `banking_token`.
+
+When a token is available, it is sent with API requests using:
+
+`Authorization: Bearer <token>`
+
+The token is stored for the current browser session.
+
+## Configuration and CORS
+
+The backend API URL is configurable through the `VITE_API_BASE_URL` environment variable.
+
+If browser requests are blocked by CORS, configure the backend to allow the frontend development origin:
+
+`http://localhost:5173`
+
+## Security Note
+
+This is an educational banking application. The frontend currently uses browser session storage for JWT storage. Production banking applications should use a security architecture appropriate for their deployment environment.

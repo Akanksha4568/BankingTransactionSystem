@@ -126,7 +126,6 @@ export default function Dashboard() {
 
     try {
       const result = await historyRequest({
-        userId: user.userId,
         accountId,
         page: 0,
         size: 5,

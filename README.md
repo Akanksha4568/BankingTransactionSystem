@@ -143,32 +143,121 @@ Do not execute the seed script against a database that already contains applicat
 
 The backend configuration is located in:
 
-`src/main/resources/application.properties`
+src/main/resources/application.properties
 
-The application uses environment variables for sensitive configuration.
+Required Environment Variables
 
-Required variables:
+The application uses the following environment variables:
 
-- `DB_PASSWORD`: PostgreSQL password
-- `JWT_SECRET`: Base64-encoded JWT signing secret
+Variable
 
-In PowerShell, set these variables in the terminal used to run the backend:
+Purpose
 
-```powershell
+DB_PASSWORD
+
+PostgreSQL database password
+
+JWT_SECRET
+
+Base64-encoded JWT signing secret
+
+MAIL_USERNAME
+
+Gmail address used to send application emails
+
+MAIL_PASSWORD
+
+Gmail App Password used for SMTP authentication
+
+Configure Environment Variables in PowerShell
+
+Run these commands in the terminal used to start the backend:
+
 $env:DB_PASSWORD = "YOUR_POSTGRES_PASSWORD"
 
 $env:JWT_SECRET = [Convert]::ToBase64String(
-    [Security.Cryptography.RandomNumberGenerator]::GetBytes(64)
+[Security.Cryptography.RandomNumberGenerator]::GetBytes(64)
 )
-```
 
-Use your own PostgreSQL password. Generate a fresh JWT secret for your environment and keep it private.
+$env:MAIL_USERNAME = "your-email@gmail.com"
+$env:MAIL_PASSWORD = "YOUR_GMAIL_APP_PASSWORD"
 
-The JWT secret must remain stable across application restarts if existing tokens are expected to remain valid.
+Replace the example values with your actual credentials.
 
-The application also uses SMTP configuration for email OTPs and notifications. Configure the mail username and password through environment variables or your local application configuration. Never commit actual email credentials or app passwords.
+For Gmail SMTP, use a Google App Password rather than your regular Gmail account password.
 
-Do not commit passwords, JWT secrets, or other credentials to version control.
+Generate a fresh JWT secret for your environment and keep it private. The JWT secret must remain stable across application restarts if existing tokens are expected to remain valid.
+
+Database Configuration
+
+The application connects to PostgreSQL using:
+
+Database: banking_transaction_db
+
+Username: postgres
+
+Host: localhost
+
+Port: 5432
+
+The database password is supplied through DB_PASSWORD.
+
+Email Configuration
+
+The application uses Gmail SMTP to send registration OTPs and application-related email notifications.
+
+SMTP configuration:
+
+Host: smtp.gmail.com
+
+Port: 587
+
+Authentication: Enabled
+
+STARTTLS: Enabled
+
+Configure MAIL_USERNAME and MAIL_PASSWORD before starting the backend.
+
+Transaction Processing Configuration
+
+The bounded transaction processor uses these default settings:
+
+banking.transaction-pool.size=10
+banking.transaction-pool.queue-capacity=1000
+
+These settings control the worker-thread count and task queue capacity.
+
+KYC Document Upload Configuration
+
+KYC documents are stored outside the public frontend directory.
+
+Default upload directory:
+
+uploads/kyc
+
+Upload limits:
+
+Maximum individual file size: 5 MB
+
+Maximum request size: 10 MB
+
+The application uses multipart requests for KYC document submissions.
+
+Logging Configuration
+
+Application logs are written to:
+
+logs/banking-transaction-system.log
+
+The application uses configurable logging levels for the root logger, banking application, and Spring framework.
+
+Security Notes
+
+Never commit database passwords, Gmail App Passwords, JWT secrets, or other credentials to Git.
+
+Keep environment variables configured in the terminal where the backend is started.
+
+Do not share your JWT signing secret or SMTP credentials.
 
 ### Run the Backend
 
@@ -346,6 +435,11 @@ Optional filters include:
 - `status`
 
 The history endpoint validates that the requested account belongs to the authenticated user.
+
+The authenticated user ID is derived from the JWT. Clients do not need
+to send a `userId` parameter.
+
+Pagination uses `page` (default: `0`) and `size` (default: `10`).
 
 ### Admin APIs
 
